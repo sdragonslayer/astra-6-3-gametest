@@ -200,6 +200,7 @@ const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor'],colors=[0xff792f,0x
 const clear=o=>scene.remove(o)
 function empty(arr){for(const a of arr)clear(a.o);arr.length=0}
 function reset(){
+ resetPowers()
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
@@ -231,9 +232,12 @@ function walk(dt){
  const dir=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW'))
  dir.normalize().applyAxisAngle(new V(0,1,0),yaw)
  if(dir.lengthSq())hero.rotation.y=Math.atan2(-dir.x,-dir.z)
- velocity.y-=23*dt
+ if(flying){
+  const rise=Number(keys.has('Space'))-Number(keys.has('ShiftLeft')||keys.has('ShiftRight'))
+  velocity.y+=(rise*10-velocity.y)*dt*14
+ }else velocity.y-=23*dt
  for(const axis of ['x','z']){
-  velocity[axis]+=(dir[axis]*7-velocity[axis])*dt*12
+  velocity[axis]+=(dir[axis]*(flying?12:7)-velocity[axis])*dt*12
   const old=pos[axis]
   pos[axis]=clamp(pos[axis]+velocity[axis]*dt,-21.8,21.8)
   if(blocked(pos.x,pos.y,pos.z))pos[axis]=old
@@ -242,7 +246,7 @@ function walk(dt){
  if(y<=-1||blocked(pos.x,y,pos.z)){
   if(velocity.y<0){pos.y=Math.max(-1,Math.round(pos.y));jumps=2}
   velocity.y=0
- }else pos.y=y
+ }else pos.y=Math.min(y,32)
  shade.position.set(pos.x,floorY(pos.x,pos.z,pos.y+.15)+.02,pos.z)
  const stride=Math.min(1,Math.hypot(velocity.x,velocity.z)/7)
  feet[0].position.z=Math.sin(clock*15)*.22*stride
@@ -267,12 +271,23 @@ let aimNormal=new V(0,1,0)
 function aim(x=mouse.x,y=mouse.y){
  if(dirty)rebuild()
  pick.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera)
- const hits=pick.intersectObjects([walls,...mobs.map(m=>m.o)],true)
- aimNormal.set(0,1,0)
- if(hits.length){
-  if(hits[0].object===walls)aimNormal.copy(hits[0].face.normal)
-  return hits[0].point.clone()
+ const hit=pick.intersectObjects(mobs.map(m=>m.o),true)[0]
+ aimNormal.set(0,1,0);aimTile=null
+ const p=new V()
+ for(let d=0;d<(hit?.distance??85);d+=.11){
+  pick.ray.at(d,p)
+  if(Math.abs(p.x)>22.5||Math.abs(p.z)>22.5||p.y< -1||p.y>=19)continue
+  const b=at(p.x,p.y,p.z)
+  if(!b)continue
+  aimTile=b
+  const box=new T.Box3(new V(b.x-.5,b.y,b.z-.5),new V(b.x+.5,b.y+1,b.z+.5))
+  pick.ray.intersectBox(box,p)
+  const n=p.clone().sub(new V(b.x,b.y+.5,b.z))
+  const axis=['x','y','z'].find(a=>Math.abs(n[a])>.4999)||'y'
+  aimNormal.set(0,0,0);aimNormal[axis]=Math.sign(n[axis])||1
+  return p.addScaledVector(aimNormal,.01)
  }
+ if(hit)return hit.point.clone()
  const v=pick.ray.at(26,new V())
  v.y=clamp(v.y,-1,17);v.x=clamp(v.x,-22,22);v.z=clamp(v.z,-22,22);return v
 }
@@ -287,12 +302,6 @@ function fragments(p,color,count=1,solid=false){
 function breakTile(b){
  tiles.delete(b.id);dirty=true
  fragments(new V(b.x,b.y+.5,b.z),b.color,1,true)
-}
-function collapse(){
- const seen=new Set()
- for(const b of tiles.values())if(b.y<=0)seen.add(b.id)
- for(const id of seen)for(const n of [1,-1,64,-64,4096])if(tiles.has(id+n))seen.add(id+n)
- for(const b of tiles.values())if(!seen.has(b.id))breakTile(b)
 }
 function breakArea(p,r){
  for(const b of tiles.values())if((b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2<r*r)breakTile(b)
@@ -365,7 +374,7 @@ function spell(i,p,power){
 
 function update(dt){
  clock+=dt;immune-=dt;mana=Math.min(100,mana+dt*13)
- walk(dt)
+ walk(dt);steerHeld(dt);advanceChunks(dt)
  for(const a of attacks){
   const p=a.o.position,d=a.p.clone().sub(p)
   p.addScaledVector(d.normalize(),Math.min(a.speed*dt,p.distanceTo(a.p)))
@@ -396,10 +405,8 @@ function update(dt){
  }
  for(let i=debris.length-1;i>=0;i--){
   const b=debris[i],p=b.o.position
-  if(b===held){
-   pick.setFromCamera({x:mouse.x/innerWidth*2-1,y:1-mouse.y/innerHeight*2},camera)
-   b.v.copy(pick.ray.at(zoom+2,new V())).sub(p).multiplyScalar(10)
-  }else{b.life-=dt;b.v.y-=18*dt}
+  if(b===held)continue
+  b.life-=dt;b.v.y-=18*dt
   p.addScaledVector(b.v,dt)
   if(b.v.lengthSq()>1){b.o.rotation.x+=dt*4;b.o.rotation.z+=dt*3}
   if(b.thrown&&b.life>0){
@@ -460,17 +467,6 @@ function cast(){
  if(rune!==null&&rune!==i)spell(rune,point,p)
  spell(i,point,rune===i?p*1.55:p);rune=null
 }
-function lift(){
- pick.setFromCamera({x:mouse.x/innerWidth*2-1,y:1-mouse.y/innerHeight*2},camera)
- if(held){
-  held.v.copy(pick.ray.direction).multiplyScalar(28);held.thrown=true;held=null
- }else{
-  const pool=debris.filter(b=>b.solid)
-  const distance=b=>pick.ray.distanceToPoint(b.o.position)
-  const b=pool.sort((a,b)=>distance(a)-distance(b))[0]
-  if(b&&distance(b)<1.5){held=b;b.thrown=false}
- }
-}
 buttons.forEach((b,i)=>b.onclick=()=>select(i))
 $('#mode').onclick=()=>{mode=!mode;$('#mode').textContent=mode?'Sandbox':'Survival';reset()}
 $('#reset').onclick=reset
@@ -484,14 +480,15 @@ window.onkeydown=e=>{
  if(!hp)return
  keys.add(e.code)
  if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))started=true
- if(e.code==='Space'&&jumps>0){jumps--;velocity.y=9}
+ if(e.code==='KeyG'){flying=!flying;velocity.y=flying?4:0}
+ if(e.code==='Space'&&!flying&&jumps>0){jumps--;velocity.y=9}
  if(e.code==='KeyF')rune=rune===null?selected:null
  if(e.code==='KeyE')lift()
 }
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{stroke=orbit=null;keys.clear()}
 view.oncontextmenu=e=>e.preventDefault()
-view.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.012,3,15)}
+view.onwheel=e=>{if(held){reach=clamp(reach+e.deltaY*.012,3,42);return}zoom=clamp(zoom+e.deltaY*.012,3,15)}
 view.onpointerdown=e=>{
  if(stroke||orbit||!hp)return
  view.setPointerCapture(e.pointerId);mouse.set(e.clientX,e.clientY)
@@ -514,7 +511,7 @@ const marker=mesh(scene,hoop,0xffffff,0,0,0,1,1,1,false)
 marker.rotation.x=Math.PI/2
 function hud(){
  const [i,x,y,p]=gesture(),price=cost(i,p)
- marker.visible=!orbit&&hp>0
+ marker.visible=!held&&!orbit&&hp>0
  marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)
  marker.quaternion.setFromUnitVectors(new V(0,0,1),aimNormal)
  marker.scale.setScalar([2.35,2,3.4,1.5,4][i]*p)
@@ -527,7 +524,8 @@ function hud(){
  $('#mana').textContent=Math.floor(mana)+' MP'
  $('#fill').style.width=mana+'%'
  $('#status').textContent=mode?'WAVE '+wave+' · '+mobs.length+' LEFT':'SANDBOX'
- $('#hint').textContent=held?'E · Throw':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':'WASD move  ·  Right-drag orbit  ·  Draw or click  ·  F fuse  ·  E lift'
+ if(flying)$('#status').textContent+=' · FLIGHT'
+ $('#hint').textContent=held?'E throw · Scroll reach · Q rotate':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':'WASD move · Right-drag orbit · G flight · E grab · F fuse'
 }
 mouse.set(innerWidth*.5,innerHeight*.47)
 reset()

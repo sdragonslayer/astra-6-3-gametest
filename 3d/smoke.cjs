@@ -40,6 +40,18 @@ spell(3,mobs[0].o.position.clone(),1);tick(5)
 assert(mobs.length<4,'slime')
 assert(ctx.getError()===0,'WebGL')
 reset();tick(120)
+reset();tick(120)
+onkeydown({code:'KeyG'});keys.add('Space');tick(110);keys.clear()
+assert(flying&&pos.y>9,'flight')
+tick(100);const alt=pos.y;tick(60);assert(Math.abs(pos.y-alt)<.02,'hover')
+reset();tick(120)
+const screen=new V(-11,5,-8).project(camera)
+mouse.set((screen.x+1)*innerWidth/2,(1-screen.y)*innerHeight/2)
+lift();assert(held?.blocks.length>8,'tower lift')
+keys.add('KeyQ');tick(30);keys.clear()
+assert(held.o.rotation.y>.2,'spin')
+lift();assert(!held&&chunks.some(c=>c.thrown),'throw')
+tick(180);assert(debris.length>0,'impact')
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`
