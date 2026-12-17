@@ -1,0 +1,68 @@
+let combat=true, enemies=[], wave, waiting, active, aim, dead, immune
+function spawnWave(){
+ wave++
+ player.hp=Math.min(5,player.hp+1)
+ for(let i=0;i<Math.min(8,wave+2);i++){
+  const bat=i%3===2
+  const x=[92,372,240,330,140,177,55,422][i]
+  let y=bat?80:48-i*3
+  while(y>12-offset&&[...blocks.values()].some(b=>overlaps({x,y,w:7,h:11},b.x,b.y,8,8)))y-=8
+  const hp=bat?1:Math.min(3,2+Math.floor(wave/4))
+  enemies.push({x,y,bat,hp,max:hp,w:7,h:11,vx:0,vy:0,delay:i*.35+.45,flash:0,frozen:0})
+  burst(x,y,'#baff87',12)
+ }
+}
+function hurt(m){
+ if(m.hp<=0)return
+ m.flash=.16
+ burst(m.x,m.y-6,m.bat?'#ff86ac':'#adff69',12)
+ if(--m.hp===0)mana=Math.min(100,mana+6)
+}
+function fight(dt){
+ if(!combat)return
+ immune=Math.max(0,immune-dt)
+ if(!enemies.length){
+  waiting-=dt
+  if(waiting<=0)spawnWave()
+ }
+ for(const m of enemies){
+  m.flash-=dt
+  m.frozen-=dt
+  if(m.hp<=0)continue
+  if(m.frozen>0&&!winds.some(s=>dist(s.x-m.x,s.y-m.y)<72))continue
+  let dx=player.x-m.x,dy=player.y-6-m.y
+  if(active)m.delay-=dt
+  if(m.bat){
+   const speed=Math.min(58,30+wave*3)
+   const scale=active&&m.delay<=0?speed/Math.max(1,dist(dx,dy)):0
+   m.vx+=(dx*scale-m.vx)*dt*4
+   m.vy+=(dy*scale+Math.sin(time*6)*13-m.vy)*dt*4
+   m.x+=m.vx*dt;m.y+=m.vy*dt
+  }else{
+   if(m.ground){
+    m.vx=0
+    if(m.delay<=0&&!winds.some(s=>dist(m.x-s.x,m.y-s.y)<72)){
+     m.vx=Math.sign(dx)*Math.min(75,Math.abs(dx)*1.35)
+     m.vy=dy < -25||Math.abs(dx)>60?-201:-104
+     m.delay=1.2+Math.random()*.5
+    }
+   }
+   move(m,dt)
+  }
+  for(const s of winds){
+   if(dist(s.x-m.x,s.y-m.y)<72){
+    if(m.bat){m.vx+=(s.x-m.x)*dt*25;m.vy+=(s.y-m.y)*dt*25}
+    if(m.flash<=0)hurt(m)
+   }
+  }
+  if(m.hp&&m.frozen<=0&&active&&!immune&&overlaps(player,m.x-7,m.y-11,14,11)){
+   player.hp--;immune=1.5;shake=4
+   player.vy=-119;player.vx=Math.sign(dx||1)*140
+   burst(player.x,player.y-9,'#ff6279',20)
+   if(!player.hp){shake=0;dead=2;stroke=null;keys.clear();return}
+  }
+ }
+ enemies=enemies.filter(m=>m.hp>0)
+ if(!enemies.length&&waiting<=0)waiting=2.5
+}
+

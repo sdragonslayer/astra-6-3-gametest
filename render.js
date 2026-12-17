@@ -1,0 +1,133 @@
+function heraldry(x,y){
+ if(tile(x,y)?.type==='roof'){
+  box(x,y-22,1,22,'#281734')
+  disk(x,y-22,1,'#ffcd75')
+  for(let j=1;j<23;j++){
+   const top=y-20+Math.round(Math.sin(j*.28-time*4)*j/11)
+   box(x+j,top,1,Math.ceil((23-j)/2),'#a32e57')
+   box(x+j,top,1,1,'#ff865c')
+   if(j===5)box(x+j,top,1,9,'#ffcb69')
+  }
+ }
+ y+=40
+ for(let j=0;j<26;j++){
+  if(!tile(x,y+j)||tile(x,y+j).type==='ice')break
+  let w=Math.min(6,26-j)
+  box(x-w,y+j,w*2+1,1,'#581e45')
+  box(x-w+1,y+j,w*2-1,1,'#af3358')
+  if(j===0||j===18)box(x-w,y+j,2*w+1,1,'#e69a5c')
+  if(j>4&&j<15){
+   let a=Math.round((5-Math.abs(10-j))*.6)
+   box(x-a,y+j,a*2+1,1,'#ffce77')
+  }
+ }
+}
+function preview(){
+ const [i,x,y]=target()
+ const color=mana<[10,20,25][i]?'#ff5060':['#ffce74','#8cfaff','#dfafff'][i]
+ c.save()
+ c.strokeStyle=color
+ c.setLineDash([2,3])
+ let tx=x,ty=y
+ if(i===0){
+  const dx=x-player.x,dy=y-player.y+11,d=dist(dx,dy)
+  for(let j=350/120;j<d;j+=350/120){
+   const a=player.x+dx*j/d,b=player.y-11+dy*j/d
+   if(impact(a,b)){tx=a;ty=b;break}
+  }
+  c.beginPath();c.moveTo(player.x,player.y-11);c.lineTo(tx,ty);c.stroke()
+  if(tx!==x)star(x,y,2,'#ffffffaa')
+ }else if(i===1){
+  for(let [a,b] of icePlan(x,y)){
+   box(a*8,b*8,8,8,color+'66')
+   c.strokeRect(a*8,b*8,8,8)
+  }
+ }
+ {
+  c.globalAlpha=.65;c.beginPath();c.arc(tx,ty,[26,35,72][i],0,Math.PI*2);c.stroke()
+ }
+ c.restore()
+ for(let k of [-1,1]){
+  box(tx+(k<0?-8:4),ty,5,1,color)
+  box(tx,ty+(k<0?-8:4),1,5,color)
+ }
+ disk(tx,ty,1,color)
+}
+function monster(m){
+ const x=Math.round(m.x),y=Math.round(m.y)
+ const dark='#180f2a',base=m.bat?'#a453b9':'#5fb85a'
+ const col=m.flash>0?'#fffbe3':m.frozen>0?'#6ddaef':base
+ if(m.bat){
+  const flap=Math.round(Math.sin(time*17)*4)
+  for(let s of [-1,1]){
+   for(let j=4;j<14;j++){
+    const top=y-10+Math.round((j-4)*flap/10)
+    box(x+s*j,top,1,15-j,dark)
+    box(x+s*j,top+1,1,13-j,col)
+   }
+   box(x+s*4-1,y-14,3,6,dark)
+  }
+  disk(x,y-6,6,dark);disk(x,y-6,5,col)
+  box(x-3,y-3,1,2,'white');box(x+2,y-3,1,2,'white')
+ }else{
+  disk(x,y-6,6,dark);box(x-8,y-7,17,7,dark)
+  disk(x,y-6,5,col);box(x-7,y-7,15,6,col)
+  box(x-5,y-3,11,2,'#286b55');box(x-3,y-10,4,2,'#edff92')
+ }
+ for(let s of [-1,1]){
+  box(x+s*3-1,y-8,3,4,dark)
+  box(x+s*3,y-7,1,2,m.bat?'#ff7a68':'#fffbba')
+ }
+ if(m.hp<m.max){
+  box(x-7,y-17,14,3,dark);box(x-6,y-16,Math.ceil(12*m.hp/m.max),1,'#ff735d')
+ }
+}
+function draw(){
+ c.drawImage(bg,0,0)
+ c.save();c.translate(Math.round((Math.random()-.5)*shake),offset)
+ for(let b of blocks.values())drawBlock(b)
+ heraldry(52,80);heraldry(420,88)
+ for(let {x,y} of props){
+  box(x-7,y-14,14,14,'#231328');box(x-6,y-13,12,12,'#ad5735');box(x-5,y-12,10,10,'#65313a')
+  for(let i=0;i<10;i++){
+   box(x-5+i,y-12+i,1,1,'#e79a4d');box(x+4-i,y-12+i,1,1,'#bd6739')
+  }
+  box(x-6,y-13,12,1,'#ffbf65')
+ }
+ for(const m of enemies)monster(m)
+ const p=player
+ c.save()
+ if(immune&&Math.floor(time*12)%2)c.globalAlpha=.45
+ c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.face,1)
+ glow(0,-11,23,'#996bff55')
+ sprite(3,-9,-21-(p.ground&&Math.abs(p.vx)>20?Math.round(Math.sin(time*24)):0))
+ box(9,-14,2,14,'#341735');box(9,-13,1,12,'#dc823b')
+ disk(10,-15,3,'#44276f');disk(10,-15,2,'#61eaff');star(10,-15,1,'white');glow(10,-15,11,'#74ffff88')
+ c.restore()
+ for(let s of shots){
+  glow(s.x,s.y,18,'#ff6925ee');disk(s.x,s.y,4,'#ff6a20');disk(s.x,s.y,2,'#fff7bf')
+ }
+ for(let s of winds){
+  glow(s.x,s.y,48,'#bb62ff77')
+  for(let i=0;i<135;i++){
+   let a=time*10+i*.15,r=i*.32
+   box(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,2,2,i%5?'#c496ff':'#fffaff')
+  }
+ }
+ for(let p of particles)box(p.x,p.y,p.life>.3?3:1,2,p.col)
+ for(let i=0;i<47;i++){
+  let x=(i*83+time*5)%480,y=140+(i*29)%65+Math.sin(time*2+i)*5
+  box(x,y,1,1,'#ffce8299')
+ }
+ if((stroke||aim)&&!dead)preview()
+ if(stroke){
+  c.beginPath()
+  for(let p of stroke)c.lineTo(p.x,p.y)
+  c.lineWidth=2;c.strokeStyle='#fffacb';c.shadowColor='#71eeff';c.shadowBlur=6;c.stroke()
+ }
+ c.restore()
+ $('#hearts').textContent=combat?'♥'.repeat(player.hp)+'♡'.repeat(5-player.hp):''
+ $('h1 small').textContent=combat?'WAVE '+wave+' · '+enemies.length+' LEFT':'SANDBOX'
+ $('#notice').textContent=dead?'Respawning…':waiting>0?'Wave cleared!':''
+ $('#fill').style.width=mana+'%';$('#amount').textContent=Math.floor(mana)+' / 100'
+}
