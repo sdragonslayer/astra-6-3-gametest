@@ -55,7 +55,7 @@ function preview(){
 }
 function monster(m){
  const x=Math.round(m.x),y=Math.round(m.y)
- const dark='#180f2a',base=m.bat?'#a453b9':'#5fb85a'
+ const dark='#180f2a',base=m.imp?'#f36835':m.bat?'#a453b9':'#5fb85a'
  const col=m.flash>0?'#fffbe3':m.frozen>0?'#6ddaef':base
  if(m.bat){
   const flap=Math.round(Math.sin(time*17)*4)
@@ -77,6 +77,9 @@ function monster(m){
  for(let s of [-1,1]){
   box(x+s*3-1,y-8,3,4,dark)
   box(x+s*3,y-7,1,2,m.bat?'#ff7a68':'#fffbba')
+ }
+ if(m.imp)for(const s of [-1,1]){
+  box(x+5*s,y-15,2,6,'#771635');box(x+5*s,y-16,2,3,'#ffd052')
  }
  if(m.hp<m.max){
   box(x-7,y-17,14,3,dark);box(x-6,y-16,Math.ceil(12*m.hp/m.max),1,'#ff735d')
@@ -105,6 +108,9 @@ function draw(){
   box(x-6,y-13,12,1,'#ffbf65')
  }
  for(const m of enemies)monster(m)
+ for(const e of embers){
+  glow(e.x,e.y,12,'#ff4112cc');disk(e.x,e.y,3,'#fe4923');disk(e.x,e.y,1,'#fff897')
+ }
  const p=player
  c.save()
  if(immune&&Math.floor(time*12)%2)c.globalAlpha=.45
@@ -149,6 +155,6 @@ function draw(){
  c.restore()
  $('#hearts').textContent=combat?'♥'.repeat(player.hp)+'♡'.repeat(5-player.hp):''
  $('h1 small').textContent=combat?'WAVE '+wave+' · '+enemies.length+' LEFT':'SANDBOX'
- $('#notice').textContent=dead?'Respawning…':waiting>0?'Wave cleared!':''
+ $('#notice').textContent=dead?'Respawning…':waiting>0?'Wave cleared · +1 heart · '+Math.min(28,regen+2)+' mana/s':''
  $('#fill').style.width=mana+'%';$('#amount').textContent=Math.floor(mana)+' / 100'
 }

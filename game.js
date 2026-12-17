@@ -153,7 +153,7 @@ function reset(){
  for(let [x,y] of [[168,208],[184,208],[176,194],[301,208],[316,208],[350,152],[366,152],[111,144],[66,80],[517,208],[688,208],[702,208],[695,194],[801,208]])
   props.push({x,y,w:7,h:14,vx:0,vy:0})
  mana=100;shake=0;stroke=null;select(0)
- player.hp=5;immune=dead=wave=waiting=0;active=false;enemies=[]
+ embers=[];regen=12;player.hp=5;immune=dead=wave=waiting=0;active=false;enemies=[]
  $('#mode').textContent=combat?'Sandbox':'Fight monsters'
  if(combat)spawnWave()
 }
@@ -240,7 +240,7 @@ function step(dt){
   if(!dead)reset()
   return
  }
- time+=dt;mana=Math.min(100,mana+12*dt);shake=Math.max(0,shake-14*dt)
+ time+=dt;mana=Math.min(100,mana+regen*dt);shake=Math.max(0,shake-14*dt)
  winds=winds.filter(s=>(s.life-=dt)>0)
  props=props.filter(b=>{
   if(!b.burn)return true

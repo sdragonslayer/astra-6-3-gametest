@@ -1,6 +1,8 @@
+let embers=[],regen=12
 let combat=true, enemies=[], wave, waiting, active, aim, dead, immune
 function spawnWave(){
  wave++
+ regen=Math.min(28,12+2*(wave-1))
  player.hp=Math.min(5,player.hp+1)
  for(let i=0;i<Math.min(8,wave+2);i++){
   const bat=i%3===2
@@ -8,7 +10,7 @@ function spawnWave(){
   let y=bat?80:48-i*3
   while(y>12-offset&&[...blocks.values()].some(b=>overlaps({x,y,w:7,h:11},b.x,b.y,8,8)))y-=8
   const hp=bat?1:Math.min(3,2+Math.floor(wave/4))
-  enemies.push({x,y,bat,hp,max:hp,w:7,h:11,vx:0,vy:0,delay:i*.35+.45,flash:0,frozen:0})
+  enemies.push({x,y,bat,imp:i===3||i===6,hp,max:hp,w:7,h:11,vx:0,vy:0,delay:i*.35+.45,flash:0,frozen:0})
   burst(x,y,'#baff87',12)
  }
 }
@@ -18,9 +20,27 @@ function hurt(m){
  burst(m.x,m.y-6,m.bat?'#ff86ac':'#adff69',12)
  if(--m.hp===0)mana=Math.min(100,mana+6)
 }
+function damagePlayer(dx){
+ if(immune||dead)return
+ player.hp--;immune=1.5;shake=4
+ player.vy=-119;player.vx=Math.sign(dx||1)*140
+ burst(player.x,player.y-9,'#ff6279',20)
+ if(!player.hp){shake=0;dead=2;stroke=null;keys.clear()}
+}
 function fight(dt){
  if(!combat)return
  immune=Math.max(0,immune-dt)
+ embers=embers.filter(e=>{
+  e.x+=e.vx*dt;e.y+=e.vy*dt
+  if(overlaps(player,e.x-3,e.y-3,6,6)){damagePlayer(e.vx);return false}
+  if(tile(e.x,e.y)||e.y>=floor)return false
+  for(const b of props)if(overlaps(b,e.x-2,e.y-2,4,4)){
+   if(!b.rock)b.burn=2
+   return false
+  }
+  return (e.life-=dt)>0
+ })
+ if(dead)return
  if(!enemies.length){
   waiting-=dt
   if(waiting<=0)spawnWave()
@@ -42,6 +62,10 @@ function fight(dt){
    if(m.ground){
     m.vx=0
     if(m.delay<=0&&!winds.some(s=>dist(m.x-s.x,m.y-s.y)<s.radius)){
+     if(m.imp){
+      const speed=117/Math.max(1,dist(dx,dy))
+      embers.push({x:m.x,y:m.y-7,vx:dx*speed,vy:dy*speed,life:3})
+     }
      m.vx=Math.sign(dx)*Math.min(75,Math.abs(dx)*1.35)
      m.vy=dy < -25||Math.abs(dx)>60?-201:-104
      m.delay=1.2+Math.random()*.5
@@ -56,10 +80,8 @@ function fight(dt){
    }
   }
   if(m.hp&&m.frozen<=0&&active&&!immune&&overlaps(player,m.x-7,m.y-11,14,11)){
-   player.hp--;immune=1.5;shake=4
-   player.vy=-119;player.vx=Math.sign(dx||1)*140
-   burst(player.x,player.y-9,'#ff6279',20)
-   if(!player.hp){shake=0;dead=2;stroke=null;keys.clear();return}
+   damagePlayer(dx)
+   if(dead)return
   }
  }
  enemies=enemies.filter(m=>m.hp>0)
