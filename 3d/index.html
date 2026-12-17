@@ -1,0 +1,51 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moonfall Keep • 3D</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;overflow:hidden;background:#26173c;color:#fff4d5;font:16px Georgia,serif}
+canvas{position:absolute;inset:0;touch-action:none}
+#ink{pointer-events:none}
+header,footer{position:absolute;left:2%;right:2%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:3%}footer{bottom:3%;justify-content:center;gap:9px;flex-wrap:wrap}
+button,.panel,dialog{pointer-events:auto;background:linear-gradient(#33254bf5,#16132afa);border:1px solid #ce9f68;box-shadow:0 2px 0 2px #130f24, inset 0 0 0 3px #211932;color:inherit;border-radius:6px;padding:12px 16px;font:bold 15px Georgia}
+button{cursor:pointer}
+button:hover,.active{background:#533666;border-color:#ffe496;box-shadow:0 0 14px #f6bf5b77,inset 0 0 0 2px #997051}
+nav{display:flex;gap:9px}
+h1{position:absolute;left:50%;transform:translateX(-50%);font:normal clamp(18px,2.2vw,36px) Georgia;white-space:nowrap;text-align:center;letter-spacing:.055em;text-shadow:0 2px 4px #120725}
+small,#status{display:block;text-align:center;color:#ffe09e;font:bold 12px monospace;letter-spacing:3px;margin-top:7px}
+#hp{color:#ff8598;letter-spacing:3px}
+#mana{float:right;font:13px monospace}
+.panel{width:218px}
+#meter{margin-top:7px;height:8px;background:#0b0a1b}
+#fill{background:linear-gradient(#a2ffff,#47acf4);height:100%}
+footer button{display:flex;align-items:center;gap:12px;min-width:118px;justify-content:center}
+b{font: bold 22px monospace;color:var(--color,#ffd77b)}
+#hint{width:100%;text-align:center;font:600 14px system-ui;text-shadow:0 1px 4px #000,0 0 5px black}
+#message{position:absolute;top:20%;text-align:center;width:100%;font:bold 22px Georgia;text-shadow:0 2px 5px black;pointer-events:none}
+dialog{max-width:min(94vw,420px);padding:24px;line-height:1.6;font-weight:normal}
+dialog::backdrop{background:#100d22a1}
+dialog button{display:block;margin:auto}
+@media(max-width:850px){h1{display:none}button,.panel,footer button{font-size:12px;min-width:0;gap:4px;padding:8px}footer{gap:4px}#hint{font-size:11px}.panel{width:170px}}
+</style>
+<canvas id="view"></canvas><canvas id="ink"></canvas>
+<header><div class="panel"><span id="hp"></span><span id="mana"></span><div id="meter"><div id="fill"></div></div></div>
+<h1>✦ Moonfall Keep ✦<small id="status">SANDBOX</small></h1>
+<nav><button id="mode">Survival</button><button id="help">? </button><button id="reset" title="Reset (R)">↻</button></nav></header>
+<div id="message"></div>
+<footer><div id="hint"></div>
+<button style="--color:#ff9952"><b>╱</b>Fireball</button>
+<button style="--color:#7beaff"><b>∧</b>Ice Wall</button>
+<button style="--color:#d1a2ff"><b>○</b>Vortex</button>
+<button style="--color:#fff481"><b>Z</b>Bolt</button>
+<button style="--color:#ff8069"><b>∨</b>Meteor</button></footer>
+<dialog><strong>Moonfall Keep · 3D</strong>
+<p>WASD move · Space double jump<br>Right-drag to orbit · Scroll to zoom</p>
+<p>Click to cast or draw a rune. Bigger strokes cost more and hit harder.</p>
+<p>F binds the selected spell to your next cast.<br>E lifts or throws debris · R resets</p>
+<p>Survival adds waves of monsters. Clear a wave to heal.</p><button>Resume</button></dialog>
+<script src="vendor/build/three.min.js"></script>
+<script src="game.js"></script>
+</html>

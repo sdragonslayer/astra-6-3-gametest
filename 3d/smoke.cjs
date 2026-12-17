@@ -1,0 +1,56 @@
+﻿// node smoke.cjs <path to Chrome or Chromium>
+const fs=require('node:fs')
+const path=require('node:path')
+const {pathToFileURL}=require('node:url')
+const {execFileSync}=require('node:child_process')
+const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'moonfall3d-'))
+try{
+ const page=path.join(dir,'test.html')
+ const base=pathToFileURL(__dirname+path.sep).href
+ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8')
+ const test=`<script>
+ try{
+ function tick(n){for(let i=0;i<n;i++)update(1/90);follow();hud();renderer.render(scene,camera)}
+ tick(120)
+function assert(ok,msg){if(!ok)throw Error(msg)}
+assert(pos.y===0&&jumps===2,'land')
+keys.add('KeyW');tick(45);keys.clear()
+assert(pos.z<9,'walk')
+onkeydown({code:'Space',preventDefault(){}});tick(20)
+assert(pos.y>1,'jump')
+reset();tick(125)
+const total=tiles.size
+const click=(x,y)=>{stroke=[new T.Vector2(x,y)];cast();stroke=null}
+click(innerWidth/2,innerHeight*.47);tick(90)
+assert(tiles.size<total&&debris.length,'fireball')
+spell(1,new V(3,0,2),1);tick(2)
+assert(at(3,2,2)?.type==='ice','wall')
+spell(2,new V(3,1,2),1);tick(10)
+assert(!at(3,2,2)&&storms.length,'storm')
+reset();tick(120)
+onkeydown({code:'KeyF'});assert(rune===0,'fuse')
+select(4);click(innerWidth*.5,innerHeight*.4)
+assert(attacks.length===2&&rune===null,'fusion')
+tick(110)
+assert(tiles.size<total,'meteor')
+$('#mode').click();tick(120)
+assert(mobs.length===4,'wave')
+spell(3,mobs[0].o.position.clone(),1);assert(mobs[0].hp===1,'bolt')
+spell(3,mobs[0].o.position.clone(),1);tick(5)
+assert(mobs.length<4,'slime')
+assert(ctx.getError()===0,'WebGL')
+reset();tick(120)
+ document.title="PASS"
+ }catch(e){document.title=e.stack}
+ </script>`
+ fs.writeFileSync(page,html.replace('<meta charset','<base href="'+base+'"><meta charset').replace('</html>',()=>test+'</html>'))
+ const output=execFileSync(process.argv[2]||'chromium',[
+  '--headless','--window-size=1200,675','--enable-unsafe-swiftshader','--use-angle=swiftshader',
+  '--user-data-dir='+path.join(dir,'profile'),'--dump-dom',pathToFileURL(page).href
+ ],{cwd:dir,encoding:'utf8',timeout:60000})
+ const result=output.match(/<title>([\s\S]*?)<\/title>/)?.[1]
+ if(result!=='PASS')throw Error(result||'Missing test result')
+ console.log('3D smoke tests passed')
+}finally{
+ fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})
+}
