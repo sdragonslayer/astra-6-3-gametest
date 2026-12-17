@@ -14,7 +14,7 @@ function spawnWave(){
 }
 function hurt(m){
  if(m.hp<=0)return
- m.flash=.16
+ sound(165,65,.15);m.flash=.16
  burst(m.x,m.y-6,m.bat?'#ff86ac':'#adff69',12)
  if(--m.hp===0)mana=Math.min(100,mana+6)
 }

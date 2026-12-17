@@ -109,12 +109,22 @@ function draw(){
  c.save()
  if(immune&&Math.floor(time*12)%2)c.globalAlpha=.45
  c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.face,1)
+ if(stroke){
+  const col=['#ff9840','#72faff','#ca88ff'][target()[0]]
+  glow(0,-12,32,col+'85')
+  for(let i=0;i<8;i++)star(Math.cos(time*4+i*.785)*16,-10+Math.sin(time*4+i*.785)*14,1,col)
+ }
  glow(0,-11,23,'#996bff55')
  sprite(3,-9,-21-(p.ground&&Math.abs(p.vx)>20?Math.round(Math.sin(time*24)):0))
+ c.save();c.translate(10,-5)
+ if(aim)c.rotate(Math.atan2((aim.x-p.x)*p.face,p.y-5-aim.y)*.65)
+ c.translate(-10,5)
  box(9,-14,2,14,'#341735');box(9,-13,1,12,'#dc823b')
  disk(10,-15,3,'#44276f');disk(10,-15,2,'#61eaff');star(10,-15,1,'white');glow(10,-15,11,'#74ffff88')
  c.restore()
+ c.restore()
  for(let s of shots){
+  for(let j=1;j<5;j++)disk(s.x-s.vx*j*.009,s.y-s.vy*j*.009,4-j,'#ff943d88')
   glow(s.x,s.y,18,'#ff6925ee');disk(s.x,s.y,4,'#ff6a20');disk(s.x,s.y,2,'#fff7bf')
  }
  for(let s of winds){

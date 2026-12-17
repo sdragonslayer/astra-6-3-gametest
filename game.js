@@ -96,6 +96,30 @@ const buttons=[...document.querySelectorAll('.spell')]
  el.width=el.height=i===3?24:16;c=el.getContext('2d');sprite(i,i===3?3:2,2)
 })
 c=canvas.getContext('2d')
+let audio,muted=false
+function sound(from,to,duration){
+ if(!audio||muted)return
+ const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime
+ osc.type=from<170?'triangle':'sine'
+ osc.frequency.setValueAtTime(from,now)
+ osc.frequency.exponentialRampToValueAtTime(to,now+duration)
+ gain.gain.setValueAtTime(.09,now)
+ gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
+ osc.connect(gain).connect(audio.destination)
+ osc.start();osc.stop(now+duration)
+}
+function unlock(){
+ if(!window.AudioContext)return
+ audio??=new AudioContext()
+ if(audio.state==='suspended')audio.resume()
+}
+window.addEventListener('pointerdown',unlock,true)
+window.addEventListener('keydown',unlock,true)
+$('#sound').onclick=()=>{
+ muted=!muted
+ $('#sound').textContent=muted?'×':'♫'
+ sound(450,650,.2)
+}
 let held=null
 let blocks,props,player,shots,particles,winds,mana,shake,stroke,selected=0
 const key=(x,y)=>y*60+x, tile=(x,y)=>blocks.get(key(Math.floor(x/8),Math.floor(y/8)))
@@ -186,7 +210,7 @@ function collapse(){
 }
 const dist=(x,y)=>Math.hypot(x,y)
 function explode(x,y,power=1){
- shake=3
+ sound(142,28,.45);shake=3*power
  for(const m of enemies)if(dist(m.x-x,m.y-5-y)<30*power){hurt(m);m.vy=-95;m.vx=(m.x-x)*4}
  props=props.filter(b=>{
   const distance=dist(b.x-x,b.y-7-y)

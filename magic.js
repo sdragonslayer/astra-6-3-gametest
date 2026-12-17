@@ -35,6 +35,7 @@ function cast(i,x,y,power=1){
  if(mana<cost){
   $('#amount').animate([{color:'red'},{color:'white'}],500);return
  }
+ sound([480,810,220][i],[110,1600,680][i],.38)
  mana-=cost
  let p=player,dx=x-p.x,dy=y-p.y+11,d=dist(dx,dy)
  p.face=dx<0?-1:1
