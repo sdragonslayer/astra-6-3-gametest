@@ -171,6 +171,7 @@ function removeBlock(k){
  let b=blocks.get(k)
  if(!b)return
  burst(b.x+4,b.y+4,b.type==='ice'?'#9ffaff':'#87657b',5)
+ if(b.type==='ice')burst(b.x,b.y,'#ddfaffaa',12,95)
  if(b.type!=='ice'&&props.length<44&&k%3===0)
   props.push({rock:true,x:b.x+4,y:b.y+8,w:3,h:6,vx:random()*110-55,vy:-random()*100})
  blocks.delete(k)
@@ -188,7 +189,11 @@ function explode(x,y,power=1){
  shake=3
  for(const m of enemies)if(dist(m.x-x,m.y-5-y)<30*power){hurt(m);m.vy=-95;m.vx=(m.x-x)*4}
  props=props.filter(b=>{
-  if(dist(b.x-x,b.y-7-y)>12)return true
+  const distance=dist(b.x-x,b.y-7-y)
+  if(distance>12){
+   if(distance<32*power&&!b.rock)b.burn=2
+   return true
+  }
   burst(b.x,b.y-7,'#d28346',18,108)
   return false
  })
@@ -209,6 +214,17 @@ function step(dt){
  }
  time+=dt;mana=Math.min(100,mana+12*dt);shake=Math.max(0,shake-14*dt)
  winds=winds.filter(s=>(s.life-=dt)>0)
+ props=props.filter(b=>{
+  if(!b.burn)return true
+  b.burn-=dt
+  if(Math.random()<dt*16)burst(b.x,b.y-10,'#ff7824',2,55)
+  if(b.burn<1.4){
+   for(const o of props)if(!o.rock&&!o.burn&&dist(o.x-b.x,o.y-b.y)<21)o.burn=2
+   for(const m of enemies)if(m.flash<=0&&dist(m.x-b.x,m.y-b.y)<17)hurt(m)
+  }
+  if(b.burn>0)return true
+  burst(b.x,b.y-5,'#ff9836',18);return false
+ })
  if(held&&!props.includes(held))held=null
  for(let b of props){
   if(b===held&&aim){

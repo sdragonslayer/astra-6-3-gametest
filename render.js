@@ -89,6 +89,10 @@ function draw(){
  heraldry(52,80);heraldry(420,88)
  for(let body of props){
   const {x,y}=body
+  if(body.burn){
+   glow(x,y-14,19,'#ff7614c9')
+   for(let i=-4;i<=4;i+=2)disk(x+i,y-15+Math.sin(i+time*21)*3,2,'#ffc347')
+  }
   if(body===held)glow(x,y-5,22,'#73ffffdd')
   if(body.rock){
    box(x-3,y-6,6,6,'#241831');box(x-2,y-5,5,4,'#877293');box(x-2,y-5,4,1,'#cda696')

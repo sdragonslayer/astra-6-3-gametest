@@ -14,7 +14,10 @@ function icePlan(x,y,power=1){
  }
  return cells
 }
-function ice(x,y,power){
+function ice(x,y,power=1){
+ for(const b of props)if(b.burn&&dist(b.x-x,b.y-y)<35*power){
+  b.burn=0;burst(b.x,b.y-10,'#c8edff',15)
+ }
  for(let [col,j] of icePlan(x,y,power)){
    add(col,j,'ice');burst(col*8+4,j*8,'#aeffff',4,55)
  }

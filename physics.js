@@ -6,7 +6,7 @@ function move(b,dt){
  if(hero){
   let dir=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
   if(dir)b.face=dir
-  b.vx+=(dir*101-b.vx)*dt*(b.ground?23:6)
+  b.vx+=(dir*101-b.vx)*dt*(b.ground?(tile(b.x,b.y+1)?.type==='ice'?3:23):6)
  }else b.vx*=b.ground?.91:.995
  b.vx=Math.max(-350,Math.min(350,b.vx))
  b.vy=Math.max(-320,Math.min(270,b.vy+395*dt))
