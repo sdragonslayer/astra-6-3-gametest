@@ -2,14 +2,20 @@
 const slot='moonfall3d.world.v1'
 function packBody(b){
  return {position:b.o.position.toArray(),rotation:b.o.quaternion.toArray(),
-  velocity:b.v?.toArray(),held:b===held,thrown:b.thrown}
+  velocity:b.v?.toArray(),held:b===held,thrown:b.thrown,spin:b.spin}
 }
 function unpackBody(b,data){
  b.o.position.fromArray(data.position)
  b.o.quaternion.fromArray(data.rotation)
  if(data.velocity)b.v.fromArray(data.velocity)
- if(data.held)held=b
- b.thrown=data.thrown
+ if(data.held){
+  held=b
+  if(b.blocks){
+   held.clearance=.51-Math.min(...held.blocks.map(block=>block[1]))
+   held.o.material.emissive.set(0x286475)
+  }
+ }
+ b.thrown=data.thrown;b.spin=data.spin||0
  return b
 }
 function snapshot(){

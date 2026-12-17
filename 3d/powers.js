@@ -64,6 +64,8 @@ function lift(){
  if(held){
   const mass=held.blocks?.length||1
   held.v.copy(ray.direction).multiplyScalar(32/(1+Math.sqrt(mass)*.055))
+  if(held.blocks)held.spin=keys.has('KeyQ')?1.4:0
+  if(held.blocks)held.o.material.emissive.set(0)
   held.thrown=true;held=null;return
  }
  const distance=aimTile?ray.origin.distanceTo(new V(aimTile.x,aimTile.y+.5,aimTile.z)):Infinity
@@ -72,44 +74,48 @@ function lift(){
  if(!held)held=debris.find(b=>b.solid&&ray.distanceToPoint(b.o.position)<.65&&ray.origin.distanceTo(b.o.position)<distance)
  if(!held&&aimTile)grabSection(aimTile)
  if(held){
-  reach=clamp(ray.origin.distanceTo(held.o.position)-3,zoom+2,34)
-  held.arranged=false;held.thrown=false;held.v.set(0,0,0)
+  // Pull far enough from the facade that a newly lifted section can rotate.
+  const clearance=held.blocks?held.o.boundingSphere.radius+3:3
+  reach=clamp(ray.origin.distanceTo(held.o.position)-clearance,zoom+2,34)
+  if(held.blocks){
+   held.clearance=.51-Math.min(...held.blocks.map(b=>b[1]))
+   held.o.material.emissive.set(0x286475)
+  }
+  held.arranged=false;held.thrown=false;held.spin=0;held.v.set(0,0,0)
  }
+}
+function dropHeld(){
+ if(!held)return
+ held.v.set(0,0,0)
+ if(held.blocks)held.o.material.emissive.set(0)
+ held=null
 }
 function steerHeld(dt){
  if(!held)return
  pick.setFromCamera({x:mouse.x/innerWidth*2-1,y:1-mouse.y/innerHeight*2},camera)
  const target=pick.ray.at(reach,new V())
- target.y=clamp(target.y,.5,35)
- held.o.position.lerp(target,1-Math.exp(-13*dt))
- if(keys.has('KeyQ'))held.o.rotation.y+=dt*2.6
-}
-function advanceChunks(dt){
- const p=new V()
- for(const b of [...chunks]){
-  if(b===held)continue
-  b.v.y-=18*dt
-  b.o.position.addScaledVector(b.v,dt)
-  let impact=null
-  for(const [x,y,z] of b.blocks){
-   p.set(x,y,z).applyQuaternion(b.o.quaternion).add(b.o.position)
-   if(p.y<-.52||at(p.x,p.y-.46,p.z)||at(p.x,p.y,p.z)||mobs.some(m=>m.o.position.distanceToSquared(p)<1.5)){
-    impact=p.clone();break
+ target.y=clamp(target.y,held.clearance??.5,35)
+ const o=held.o
+ const delta=target.sub(o.position).multiplyScalar(1-Math.exp(-13*dt))
+ const steps=Math.max(1,Math.ceil(delta.length()/.35))
+ delta.divideScalar(steps)
+ if(keys.has('KeyQ')){
+  const spin=dt*2.6
+  o.rotation.y+=spin
+  if(held.blocks&&contact(held,false))o.rotation.y-=spin
+ }
+ // Slide across a surface rather than pulling the held section through it.
+ for(let i=0;i<steps;i++){
+  for(const axis of ['y','x','z']){
+   const v=delta[axis]
+   if(Math.abs(v)<.0001)continue
+   o.position[axis]+=v
+   if(held.blocks?contact(held,false):at(o.position.x,o.position.y,o.position.z)){
+    o.position[axis]-=v;delta[axis]=0
    }
-  }
-  if(!impact&&b.o.position.length()<75)continue
-  disposeChunk(b)
-  if(!impact)continue
-  if(b.thrown)burst(impact,Math.min(5,1.3+Math.cbrt(b.blocks.length)*.68))
-  for(const [x,y,z,color] of b.blocks){
-   p.set(x,y,z).applyQuaternion(b.o.quaternion).add(b.o.position)
-   fragments(p,color,1,true)
-   for(const m of mobs)if(m.o.position.distanceToSquared(p)<2)hit(m)
   }
  }
 }
-
-
 // A travelling funnel cuts through a column of terrain on each pulse.
 const tornados=[]
 function tornado(p,power=1){

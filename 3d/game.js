@@ -122,19 +122,14 @@ const grass=batch(cone,5500)
 const lights=batch(ball,500)
 const tiles=new Map(),walls=batch(cube,12000),pick=new T.Raycaster()
 let dirty=true
-const key=(x,y,z)=>x+32+(z+32)*64+y*4096
-const at=(x,y,z)=>tiles.get(key(Math.round(x),Math.floor(y),Math.round(z)))
-function put(x,y,z,color,type='stone'){
- const id=key(x,y,z)
- tiles.set(id,{id,x,y,z,color,type});dirty=true
-}
 function rebuild(){
  walls.count=details.count=grass.count=lights.count=0
- seed=72
+ const savedSeed=seed
  for(const b of tiles.values()){
   const {x,y,z,type}=b
   const color=new T.Color(b.color)
   if(y===-1){
+   seed=(b.id+7001)*3181
    let dark=1
    for(let i=1;i<=6;i++)if(at(x-i, i-1,z-i)){dark=.62;break}
    if(at(x,0,z)||at(x,0,z-1)||at(x-1,0,z))dark*=.7
@@ -144,6 +139,10 @@ function rebuild(){
     if(random()<.15)instance(lights,0xffce61,x,.25,z,.14,.15,.14)
    }
    if(Math.abs(x)===3&&Math.abs(z)>7)instance(details,0xe1ae62,x,.006,z,.07,.01,.79)
+  }
+  if(type==='rubble'){
+   instance(details,0x524252,x+.12,y+.94,z-.09,.69,.18,.55,.24)
+   instance(details,0x857085,x-.20,y+.94,z+.16,.47,.20,.48,-.32)
   }
   if(type==='wood'){
    for(let j of [-.41,.41]){
@@ -161,7 +160,7 @@ function rebuild(){
   instance(walls,color,x,y+.5,z,.992,.996,.992)
  }
  for(const o of [walls,details,grass,lights])if(o.count)o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true
- walls.computeBoundingSphere();dirty=false
+ seed=savedSeed;dirty=false
 }
 const stones=[0x655779,0x746583,0x82728c,0x625677,0x79698b]
 function stone(){return stones[Math.floor(random()*stones.length)]}
@@ -232,16 +231,6 @@ function spawn(){
   makeSlime(a)
  }
 }
-function floorY(x,z,ceiling=24){
- for(let i=Math.min(20,Math.floor(ceiling)-1);i>=-1;i--)if(at(x,i,z))return i+1
- return -1
-}
-function blocked(x,y,z){
- for(const dx of [-.29,.29])for(const dz of [-.29,.29]){
-  for(let j=Math.floor(y+.00001);j<=Math.floor(y+1.66);j++)if(at(x+dx,j,z+dz))return true
- }
- return false
-}
 function walk(dt){
  const dir=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW'))
  dir.normalize().applyAxisAngle(new V(0,1,0),yaw)
@@ -254,7 +243,14 @@ function walk(dt){
   velocity[axis]+=(dir[axis]*(flying?12:7)-velocity[axis])*dt*12
   const old=pos[axis]
   pos[axis]=clamp(pos[axis]+velocity[axis]*dt,-21.8,21.8)
-  if(blocked(pos.x,pos.y,pos.z))pos[axis]=old
+  if(blocked(pos.x,pos.y,pos.z)){
+   // Step onto rubble while walking, never through a wall or a ceiling.
+   const step=at(pos.x+(axis==='x'?.29*Math.sign(velocity.x):0),pos.y+.01,pos.z+(axis==='z'?.29*Math.sign(velocity.z):0))
+   const top=step?.y+1
+   if(!flying&&step?.type==='rubble'&&velocity.y<=0&&velocity.y>=-1&&top-pos.y<=1.001&&!blocked(pos.x,top,pos.z)){
+    pos.y=top;velocity.y=0;jumps=2
+   }else{pos[axis]=old;velocity[axis]=0}
+  }
  }
  const y=pos.y+velocity.y*dt
  if(y<=-1||blocked(pos.x,y,pos.z)){
@@ -283,23 +279,13 @@ function follow(){
 }
 let aimNormal=new V(0,1,0)
 function aim(x=mouse.x,y=mouse.y){
- if(dirty)rebuild()
  pick.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera)
  const hit=pick.intersectObjects(mobs.map(m=>m.o),true)[0]
  aimNormal.set(0,1,0);aimTile=null
- const p=new V()
- for(let d=0;d<(hit?.distance??85);d+=.11){
-  pick.ray.at(d,p)
-  if(Math.abs(p.x)>22.5||Math.abs(p.z)>22.5||p.y< -1||p.y>=19)continue
-  const b=at(p.x,p.y,p.z)
-  if(!b)continue
-  aimTile=b
-  const box=new T.Box3(new V(b.x-.5,b.y,b.z-.5),new V(b.x+.5,b.y+1,b.z+.5))
-  pick.ray.intersectBox(box,p)
-  const n=p.clone().sub(new V(b.x,b.y+.5,b.z))
-  const axis=['x','y','z'].find(a=>Math.abs(n[a])>.4999)||'y'
-  aimNormal.set(0,0,0);aimNormal[axis]=Math.sign(n[axis])||1
-  return p.addScaledVector(aimNormal,.01)
+ const block=traceVoxels(pick.ray.origin,pick.ray.direction,hit?.distance??85)
+ if(block){
+  aimTile=block.tile;aimNormal.copy(block.normal)
+  return block.point.addScaledVector(aimNormal,.01)
  }
  if(hit)return hit.point.clone()
  const v=pick.ray.at(26,new V())
@@ -309,6 +295,7 @@ function aim(x=mouse.x,y=mouse.y){
 const rubble=batch(cube,420),sparks=batch(cube,420)
 sparks.material.dispose();sparks.material=new T.MeshBasicMaterial()
 function drawDebris(){
+ if(dirty)rebuild()
  rubble.count=sparks.count=0
  for(const b of debris){
   const o=b.solid?rubble:sparks
@@ -364,8 +351,8 @@ function spell(i,p,power){
    const a=clamp(x+(axis==='x'?j:0),-22,22),b=clamp(z+(axis==='z'?j:0),-22,22)
    const bottom=floorY(a,b,p.y+1)
    for(let k=bottom;k<Math.min(19,bottom+Math.round(4*power)-Math.floor(Math.abs(j)/2));k++){
-    if(Math.abs(pos.x-a)<.85&&Math.abs(pos.z-b)<.85)continue
-    if(tiles.size<12000&&!at(a,k,b))put(a,k,b,k%2?0x69dfff:0x9befff,'ice')
+    if(overlapsWizard(a,k,b))continue
+    if(!at(a,k,b))put(a,k,b,k%2?0x69dfff:0x9befff,'ice')
    }
   }
  }else if(i===2){
@@ -401,7 +388,7 @@ function update(dt){
  if(!frozen)immune-=dt
  mana=Math.min(100,mana+dt*13)
  walk(dt);steerHeld(dt)
- if(frozen){if(dirty)rebuild();return}
+ if(frozen)return
  updateTornados(dt);advanceChunks(dt)
  for(const a of attacks){
   const p=a.o.position,d=a.p.clone().sub(p)
@@ -437,6 +424,7 @@ function update(dt){
   if(b===held)continue
   b.life-=dt;b.v.y-=18*dt
   p.addScaledVector(b.v,dt)
+  if(b.solid&&!b.thrown)rebound(b,dt)
   if(b.v.lengthSq()>1){b.o.rotation.x+=dt*4;b.o.rotation.z+=dt*3}
   if(b.thrown&&b.life>0){
    const m=mobs.find(m=>m.o.position.distanceTo(p)<1)
@@ -447,7 +435,7 @@ function update(dt){
   if(p.y<ground&&b.v.y<=0){
    p.y=ground;b.v.x*=.8;b.v.z*=.8;b.v.y*=-.28
   }
-  if(b.life<=0){debris.splice(i,1)}
+  if(b.life<=0||Math.abs(p.x)>29||Math.abs(p.z)>29)debris.splice(i,1)
  }
  if(impacts.length){
   for(const b of tiles.values())if(impacts.some(p=>(b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2<1.4))breakTile(b)
@@ -466,7 +454,6 @@ function update(dt){
   }
  }
  if(mode&&!mobs.length&&(delay+=dt)>2){delay=0;hp=Math.min(5,hp+1);spawn()}
- if(dirty)rebuild()
 }
 function select(i){
  selected=i;buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
@@ -528,7 +515,7 @@ window.onkeydown=e=>{
  if(e.code==='KeyE')lift()
  if(e.code==='KeyT')toggleTime()
  if(e.code==='KeyB')arrange()
- if(e.code==='KeyX'&&held){held.v.set(0,0,0);held=null}
+ if(e.code==='KeyX')dropHeld()
 }
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{stroke=orbit=null;keys.clear()}

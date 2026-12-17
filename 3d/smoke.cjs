@@ -97,6 +97,27 @@ arrange();tick(8)
 assert(debris.filter(b=>b.arranged).length===240&&rubble.count===240,'large volley')
 toggleTime();tick(10)
 assert(ctx.getError()===0,'volley render')
+mode=false;reset();tick(120)
+assert(!at(64,-1,0)&&!at(0,-1,64),'coordinate bounds')
+assert(traceVoxels(new V(1,5,3),new V(0,-1,0)).distance===5,'vertical aim')
+put(2,0,3,0x444444)
+const block=createChunk([[0,0,0,0x646464,'stone']], new V(.90,.5,3))
+assert(!contact(block),'cube spacing')
+block.o.rotation.y=Math.PI/4
+assert(contact(block)?.tile?.x===2,'rotating corner collision')
+disposeChunk(block)
+const pieces=[0,1,2,3,4,5].map(i=>[i-2,0,0,0x687692,'stone'])
+createChunk(pieces,new V(0,2.5,6))
+tick(90)
+assert([...tiles.values()].some(b=>b.type==='rubble'),'climbable wreckage')
+reset();tick(120);put(0,0,10,0x888888,'rubble')
+keys.add('KeyW');tick(19);keys.clear()
+assert(pos.y===1&&pos.z<10.7,'climb rubble '+pos.toArray())
+tick(5)
+reset();tick(120);put(0,0,10,0x888888,'stone')
+keys.add('KeyW');tick(30);keys.clear()
+assert(pos.y===0&&pos.z>10.7,'no auto-climb for intact walls')
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`
