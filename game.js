@@ -181,15 +181,15 @@ function collapse(){
  for(let k of blocks.keys())if(!seen.has(k))removeBlock(k)
 }
 const dist=(x,y)=>Math.hypot(x,y)
-function explode(x,y){
+function explode(x,y,power=1){
  shake=3
- for(const m of enemies)if(dist(m.x-x,m.y-5-y)<30){hurt(m);m.vy=-95;m.vx=(m.x-x)*4}
+ for(const m of enemies)if(dist(m.x-x,m.y-5-y)<30*power){hurt(m);m.vy=-95;m.vx=(m.x-x)*4}
  props=props.filter(b=>{
   if(dist(b.x-x,b.y-7-y)>12)return true
   burst(b.x,b.y-7,'#d28346',18,108)
   return false
  })
- for(let [k,b] of blocks)if(dist(b.x+4-x,b.y+4-y)<26)removeBlock(k)
+ for(let [k,b] of blocks)if(dist(b.x+4-x,b.y+4-y)<26*power)removeBlock(k)
  collapse()
  for(let b of [player,...props]){
   let dx=b.x-x,dy=b.y-b.h/2-y,d=dist(dx,dy)
@@ -213,7 +213,7 @@ function step(dt){
   s.x+=s.vx*dt;s.y+=s.vy*dt
   burst(s.x,s.y,'#ff943d',1,14)
   if(impact(s.x,s.y)||dist(s.x-s.tx,s.y-s.ty)<3){
-   explode(s.x,s.y);return false
+   explode(s.x,s.y,s.power);return false
   }
   return (s.life-=dt)>0
  })
@@ -258,7 +258,7 @@ reset()
 let last=0,elapsed=0
 function frame(ms){
  if(!modal.open){
-  elapsed+=Math.min(.05,(ms-last)/1000)
+  elapsed+=(stroke?.length>1?.23:1)*Math.min(.05,(ms-last)/1000)
   while(elapsed>=1/120){step(1/120);elapsed-=1/120}
   draw()
  }

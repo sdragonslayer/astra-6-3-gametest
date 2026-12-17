@@ -23,8 +23,8 @@ function heraldry(x,y){
  }
 }
 function preview(){
- const [i,x,y]=target()
- const color=mana<[10,20,25][i]?'#ff5060':['#ffce74','#8cfaff','#dfafff'][i]
+ const [i,x,y,power=1]=target()
+ const color=mana<price(i,power)?'#ff5060':['#ffce74','#8cfaff','#dfafff'][i]
  c.save()
  c.strokeStyle=color
  c.setLineDash([2,3])
@@ -38,13 +38,13 @@ function preview(){
   c.beginPath();c.moveTo(player.x,player.y-11);c.lineTo(tx,ty);c.stroke()
   if(tx!==x)star(x,y,2,'#ffffffaa')
  }else if(i===1){
-  for(let [a,b] of icePlan(x,y)){
+  for(let [a,b] of icePlan(x,y,power)){
    box(a*8,b*8,8,8,color+'66')
    c.strokeRect(a*8,b*8,8,8)
   }
  }
  {
-  c.globalAlpha=.65;c.beginPath();c.arc(tx,ty,[26,35,72][i],0,Math.PI*2);c.stroke()
+  c.globalAlpha=.65;c.beginPath();c.arc(tx,ty,[26,35,72][i]*power,0,Math.PI*2);c.stroke()
  }
  c.restore()
  for(let k of [-1,1]){
@@ -110,7 +110,7 @@ function draw(){
  for(let s of winds){
   glow(s.x,s.y,48,'#bb62ff77')
   for(let i=0;i<135;i++){
-   let a=time*10+i*.15,r=i*.32
+   let a=time*10+i*.15,r=i*.32*s.radius/72
    box(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,2,2,i%5?'#c496ff':'#fffaff')
   }
  }
@@ -120,6 +120,7 @@ function draw(){
   box(x,y,1,1,'#ffce8299')
  }
  if((stroke||aim)&&!dead)preview()
+ $('#tip').textContent=stroke?['Fireball','Ice Wall','Vortex'][target()[0]]+' · '+price(target()[0],target()[3])+' mana':'Draw a shape to cast · Click to cast'
  if(stroke){
   c.beginPath()
   for(let p of stroke)c.lineTo(p.x,p.y)

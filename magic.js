@@ -1,4 +1,4 @@
-function icePlan(x,y){
+function icePlan(x,y,power=1){
  const cells=[]
  let mid=Math.max(1,Math.min(58,Math.floor(x/8)))
  let row=Math.min(25,Math.floor(y/8))
@@ -6,7 +6,7 @@ function icePlan(x,y){
  while(row<25&&!blocks.has(key(mid,row+1)))row++
  for(let i=0;i<3;i++){
   let col=mid+i-1
-  for(let j=row;j>row-(i===1?6:5)&&j>=0;j--){
+  for(let j=row;j>row-Math.round((i===1?6:5)*power)&&j>=0;j--){
    if(blocks.has(key(col,j)))continue
    if([player,...props,...enemies].some(b=>overlaps(b,col*8,j*8,8,8)))break
    cells.push([col,j])
@@ -14,20 +14,21 @@ function icePlan(x,y){
  }
  return cells
 }
-function ice(x,y){
- for(let [col,j] of icePlan(x,y)){
+function ice(x,y,power){
+ for(let [col,j] of icePlan(x,y,power)){
    add(col,j,'ice');burst(col*8+4,j*8,'#aeffff',4,55)
  }
- for(let m of enemies)if(dist(x-m.x,y-m.y)<35){m.frozen=2.5;hurt(m)}
+ for(let m of enemies)if(dist(x-m.x,y-m.y)<35*power){m.frozen=2.5;hurt(m)}
  collapse()
 }
 function select(i){
  selected=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
 }
-function cast(i,x,y){
+function price(i,power=1){return Math.round([10,20,25][i]*power)}
+function cast(i,x,y,power=1){
  if(dead)return
  active=true
- let cost=[10,20,25][i]
+ let cost=price(i,power)
  if(mana<cost){
   $('#amount').animate([{color:'red'},{color:'white'}],500);return
  }
@@ -35,10 +36,10 @@ function cast(i,x,y){
  let p=player,dx=x-p.x,dy=y-p.y+11,d=dist(dx,dy)
  p.face=dx<0?-1:1
  if(i===0){
-  if(d<3)explode(x,y)
-  else shots.push({x:p.x,y:p.y-11,tx:x,ty:y,vx:dx/d*350,vy:dy/d*350,life:2})
- }else if(i===1)ice(x,y)
- else winds.push({x,y,life:.88})
+  if(d<3)explode(x,y,power)
+  else shots.push({x:p.x,y:p.y-11,tx:x,ty:y,power,vx:dx/d*350,vy:dy/d*350,life:2})
+ }else if(i===1)ice(x,y,power)
+ else winds.push({x,y,radius:72*power,life:.88*power})
 }
 function point(e){
  const r=canvas.getBoundingClientRect()
@@ -69,8 +70,9 @@ function target(){
  let l=480,r=0,t=300,u=-300
  for(let p of stroke){l=Math.min(l,p.x);r=Math.max(r,p.x);t=Math.min(t,p.y);u=Math.max(u,p.y)}
  let size=dist(r-l,u-t)
+ const power=Math.min(1.8,.65+size/160)
  if(size<7)return [selected,b.x,b.y]
- else if(dist(a.x-b.x,a.y-b.y)<size*.39&&Math.min(r-l,u-t)>size*.25)return [2,(l+r)/2,(t+u)/2]
- else if(Math.min(a.y,b.y)-t>(u-t)*.52&&u-t>6&&r-l>6)return [1,(l+r)/2,u]
- return [0,b.x,b.y]
+ else if(dist(a.x-b.x,a.y-b.y)<size*.39&&Math.min(r-l,u-t)>size*.25)return [2,(l+r)/2,(t+u)/2,power]
+ else if(Math.min(a.y,b.y)-t>(u-t)*.52&&u-t>6&&r-l>6)return [1,(l+r)/2,u,power]
+ return [0,b.x,b.y,power]
 }

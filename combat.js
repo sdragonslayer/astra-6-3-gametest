@@ -29,7 +29,7 @@ function fight(dt){
   m.flash-=dt
   m.frozen-=dt
   if(m.hp<=0)continue
-  if(m.frozen>0&&!winds.some(s=>dist(s.x-m.x,s.y-m.y)<72))continue
+  if(m.frozen>0&&!winds.some(s=>dist(s.x-m.x,s.y-m.y)<s.radius))continue
   let dx=player.x-m.x,dy=player.y-6-m.y
   if(active)m.delay-=dt
   if(m.bat){
@@ -41,7 +41,7 @@ function fight(dt){
   }else{
    if(m.ground){
     m.vx=0
-    if(m.delay<=0&&!winds.some(s=>dist(m.x-s.x,m.y-s.y)<72)){
+    if(m.delay<=0&&!winds.some(s=>dist(m.x-s.x,m.y-s.y)<s.radius)){
      m.vx=Math.sign(dx)*Math.min(75,Math.abs(dx)*1.35)
      m.vy=dy < -25||Math.abs(dx)>60?-201:-104
      m.delay=1.2+Math.random()*.5
@@ -50,7 +50,7 @@ function fight(dt){
    move(m,dt)
   }
   for(const s of winds){
-   if(dist(s.x-m.x,s.y-m.y)<72){
+   if(dist(s.x-m.x,s.y-m.y)<s.radius){
     if(m.bat){m.vx+=(s.x-m.x)*dt*25;m.vy+=(s.y-m.y)*dt*25}
     if(m.flash<=0)hurt(m)
    }

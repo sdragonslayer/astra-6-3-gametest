@@ -12,7 +12,7 @@ function move(b,dt){
  b.vy=Math.max(-320,Math.min(270,b.vy+395*dt))
  for(let s of winds){
   let dx=s.x-b.x,dy=s.y-b.y+b.h/2
-  if(dist(dx,dy)<72){
+  if(dist(dx,dy)<s.radius){
    b.vx+=(dx*19-b.vx*3)*dt
    b.vy+=(dy*15-545-b.vy*2)*dt
   }
