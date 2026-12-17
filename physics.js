@@ -2,9 +2,10 @@ function overlaps(b,x,y,w,h){
  return b.x+b.w>x&&b.x-b.w<x+w&&b.y>y&&b.y-b.h<y+h
 }
 function move(b,dt){
- const hero=b===player
+ const hero=b===player||(duel&&b===rival)
  if(hero){
   let dir=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
+  if(duel)dir=b===player?Number(keys.has('KeyD'))-Number(keys.has('KeyA')):Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
   if(dir)b.face=dir
   b.vx+=(dir*101-b.vx)*dt*(b.ground?(tile(b.x,b.y+1)?.type==='ice'?3:23):6)
  }else b.vx*=b.ground?.91:.995

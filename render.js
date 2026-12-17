@@ -123,12 +123,23 @@ function draw(){
  glow(0,-11,23,'#996bff55')
  sprite(3,-9,-21-(p.ground&&Math.abs(p.vx)>20?Math.round(Math.sin(time*24)):0))
  c.save();c.translate(10,-5)
- if(aim)c.rotate(Math.atan2((aim.x-p.x)*p.face,p.y-5-aim.y)*.65)
+ if(!duel&&aim)c.rotate(Math.atan2((aim.x-p.x)*p.face,p.y-5-aim.y)*.65)
  c.translate(-10,5)
  box(9,-14,2,14,'#341735');box(9,-13,1,12,'#dc823b')
  disk(10,-15,3,'#44276f');disk(10,-15,2,'#61eaff');star(10,-15,1,'white');glow(10,-15,11,'#74ffff88')
  c.restore()
  c.restore()
+ if(duel){
+  c.save();c.translate(Math.round(rival.x),Math.round(rival.y));c.scale(rival.face,1)
+  c.filter='hue-rotate(110deg)';sprite(3,-9,-21)
+  c.filter='none';box(9,-14,2,14,'#a56245');disk(10,-15,2,'#ffab52')
+  c.restore()
+  for(let b of [player,rival]){
+   box(b.x-13,b.y-30,26,7,'#160e24')
+   box(b.x-12,b.y-29,Math.round(24*b.hp/5),2,b===player?'#cf92ff':'#ff9660')
+   box(b.x-12,b.y-26,Math.round(24*b.energy/100),2,'#5ccaff')
+  }
+ }
  for(let s of shots){
   for(let j=1;j<5;j++)disk(s.x-s.vx*j*.009,s.y-s.vy*j*.009,4-j,'#ff943d88')
   glow(s.x,s.y,18,'#ff6925ee');disk(s.x,s.y,4,'#ff6a20');disk(s.x,s.y,2,'#fff7bf')
@@ -145,7 +156,7 @@ function draw(){
   let x=camera+(i*83+time*5)%480,y=140+(i*29)%65+Math.sin(time*2+i)*5
   box(x,y,1,1,'#ffce8299')
  }
- if((stroke||aim)&&!dead)preview()
+ if(!duel&&(stroke||aim)&&!dead)preview()
  $('#tip').textContent=held?'E · Throw toward cursor':stroke?['Fireball','Ice Wall','Vortex'][target()[0]]+' · '+price(target()[0],target()[3])+' mana':'Draw or click to cast · E to lift objects'
  if(stroke){
   c.beginPath()
@@ -154,7 +165,7 @@ function draw(){
  }
  c.restore()
  $('#hearts').textContent=combat?'♥'.repeat(player.hp)+'♡'.repeat(5-player.hp):''
- $('h1 small').textContent=combat?'WAVE '+wave+' · '+enemies.length+' LEFT':'SANDBOX'
- $('#notice').textContent=dead?'Respawning…':waiting>0?'Wave cleared · +1 heart · '+Math.min(28,regen+2)+' mana/s':''
+ $('h1 small').textContent=duel?'LOCAL DUEL':combat?'WAVE '+wave+' · '+enemies.length+' LEFT':'SANDBOX'
+ $('#notice').textContent=duel?(winner?winner+' wins · R to replay':''):dead?'Respawning…':waiting>0?'Wave cleared · +1 heart · '+Math.min(28,regen+2)+' mana/s':''
  $('#fill').style.width=mana+'%';$('#amount').textContent=Math.floor(mana)+' / 100'
 }

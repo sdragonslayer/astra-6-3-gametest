@@ -1,3 +1,48 @@
+let duel=false,rival,winner
+function setupDuel(){
+ props=props.filter(b=>b.x<150||b.x>330)
+ player.x=185
+ rival={...player,x:293,face:-1}
+ for(const p of [player,rival])Object.assign(p,{energy:100,cool:0,guard:0})
+ winner=''
+}
+function duelSpell(code){
+ const k=['KeyQ','KeyE','KeyF','KeyJ','KeyK','KeyL'].indexOf(code)
+ if(k<0||winner)return
+ const [p,t]=k<3?[player,rival]:[rival,player]
+ const i=k%3,cost=[16,24,30][i]
+ if(p.energy<cost||p.cool>0)return
+ p.cool=.45;p.energy-=cost
+ const dx=t.x-p.x,dy=t.y-p.y,d=Math.max(1,dist(dx,dy))
+ p.face=Math.sign(dx)||p.face
+ sound(490,100+i*220,.25)
+ if(i===0)shots.push({owner:p,x:p.x,y:p.y-10,vx:dx/d*235,vy:dy/d*235,life:2})
+ if(i===1)ice(p.x+p.face*30,p.y,.72)
+ if(i===2)winds.push({x:t.x,y:t.y-25,radius:48,life:.55})
+}
+function duelStep(dt){
+ if(winner)return
+ winds=winds.filter(s=>(s.life-=dt)>0)
+ for(const b of props)move(b,dt)
+ for(const p of [player,rival]){
+  p.cool-=dt;p.guard-=dt;p.energy=Math.min(100,p.energy+dt*14)
+  move(p,dt)
+  p.x=Math.max(6,Math.min(W-6,p.x))
+ }
+ shots=shots.filter(s=>{
+  s.x+=s.vx*dt;s.y+=s.vy*dt
+  const target=s.owner===player?rival:player
+  if(impact(s.x,s.y)||overlaps(target,s.x-3,s.y-3,6,6)){
+   explode(s.x,s.y,.75)
+   if(dist(target.x-s.x,target.y-9-s.y)<21&&target.guard<=0&&!winner){
+    target.guard=.55;target.vx=Math.sign(s.vx)*170;target.vy=-130
+    if(--target.hp===0)winner=s.owner===player?'Violet':'Ember'
+   }
+   return false
+  }
+  return (s.life-=dt)>0
+ })
+}
 let embers=[],regen=12
 let combat=true, enemies=[], wave, waiting, active, aim, dead, immune
 function spawnWave(){

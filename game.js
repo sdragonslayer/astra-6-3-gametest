@@ -142,7 +142,8 @@ function tower(x,w,h,roof){
  if(roof)for(let j=0;j<=w>>1;j++)for(let i=j;i<w-j;i++)add(x+i,top-j-1,'roof')
 }
 $('#rune').onclick=()=>inscribe(rune===null?selected:rune)
-$('#mode').onclick=()=>{combat=!combat;reset()}
+$('#duel').onclick=()=>{duel=!duel;combat=!duel;reset()}
+$('#mode').onclick=()=>{duel=false;combat=!combat;reset()}
 function reset(){
  rune=null;$('#rune').textContent='Fuse';camera=0;aim=null;held=null;keys.clear()
  seed=44;blocks=new Map();shots=[];particles=[];winds=[];props=[]
@@ -156,6 +157,10 @@ function reset(){
  mana=100;shake=0;stroke=null;select(0)
  embers=[];regen=12;player.hp=5;immune=dead=wave=waiting=0;active=false;enemies=[]
  $('#mode').textContent=combat?'Sandbox':'Fight monsters'
+ document.body.classList.toggle('dueling',duel)
+ $('#duel').textContent=duel?'Exit duel':'Duel'
+ $('#discovery').textContent=''
+ if(duel)setupDuel()
  if(combat)spawnWave()
 }
 function drawBlock({x,y,type:t,n}){
@@ -242,6 +247,7 @@ function step(dt){
   return
  }
  time+=dt;mana=Math.min(100,mana+regen*dt);shake=Math.max(0,shake-14*dt)
+ if(duel){duelStep(dt);updateParticles(dt);return}
  winds=winds.filter(s=>(s.life-=dt)>0)
  props=props.filter(b=>{
   if(!b.burn)return true
@@ -281,12 +287,21 @@ function step(dt){
   }
   return (s.life-=dt)>0
  })
+ updateParticles(dt)
+}
+function updateParticles(dt){
  particles=particles.filter(p=>{
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=255*dt
   return (p.life-=dt)>0&&p.y<212
  })
 }
 function down(k){
+ if(duel){
+  keys.add(k)
+  const p=k==='ArrowUp'?rival:player
+  if((k==='ArrowUp'||k==='KeyW')&&p.jumps>0){p.jumps--;p.vy=-187}
+  duelSpell(k);return
+ }
  if(dead)return
  if(k==='KeyE'&&aim){
   if(held){

@@ -39,10 +39,14 @@ dialog{padding:25px;max-width:min(440px,90vw);line-height:1.55;border-radius:6px
 dialog::backdrop{background:#090720aa}dialog button{padding:9px 16px;margin:auto}
 #touch{display:none}
 @media(pointer:coarse){#touch{display:flex;gap:1cqw}.keys{display:none}#touch button{width:6cqw;height:6cqw;font-size:3cqw}}
-#mode,#rune{width:auto;padding:0 1cqw;font:bold 1.1cqw Georgia}
+#mode,#duel,#rune{width:auto;padding:0 1cqw;font:bold 1.1cqw Georgia}
 #hearts{color:#ff737c;font-size:1.4cqw;letter-spacing:.16em;line-height:1.2}
 #notice{position:absolute;top:20%;width:100%;text-align:center;color:#fff4ce;text-shadow:0 2px 3px #170c25;font:bold 1.6cqw Georgia;pointer-events:none}
 dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
+.dueling #deck,.dueling .keys,.dueling #rune,.dueling #touch,.dueling #mode,.dueling .meter{display:none}
+#duelKeys{display:none}
+.dueling #duelKeys{display:flex;width:100%;justify-content:space-around;text-align:center;font:bold 1.2cqw/1.7 monospace}
+.dueling header{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -52,12 +56,12 @@ dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
 <div class="meter"><canvas id="portrait" width="24" height="24"></canvas><div><div id="hearts"></div><label>MANA <span id="amount">100 / 100</span></label><div id="bar"><div id="fill"></div></div></div></div>
 <h1>Moonfall Keep<small>SANDBOX</small></h1>
 <nav>
-<button id="rune" title="Bind selected element to the next cast for 15 extra mana">Fuse</button><button id="sound" title="Toggle sound" style="font-size:1.6cqw">♫</button><button id="mode" title="Switch modes and reset the arena">Sandbox</button>
+<button id="duel" title="Two players on one keyboard">Duel</button><button id="rune" title="Bind selected element to the next cast for 15 extra mana">Fuse</button><button id="sound" title="Toggle sound" style="font-size:1.6cqw">♫</button><button id="mode" title="Switch modes and reset the arena">Sandbox</button>
 <button title="Spell guide (H)" id="help" style="font:bold 1.7cqw Georgia">?</button>
 <button title="Reset arena (R)" id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6L7.6 7.6A6.5 6.5 0 1 1 6 14H3a9.5 9.5 0 1 0 2.5-8.5Z"/></svg></button>
 <button title="Pause (Esc)" id="pause"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
 </nav></header>
-<footer>
+<footer><div id="duelKeys"><div style="color:#d6afff">Violet · A W D<br>Q Fire · E Ice · F Wind</div><div style="color:#ffac75">Ember · ← ↑ →<br>J Fire · K Ice · L Wind</div></div>
 <div class="keys"><kbd>A</kbd><kbd>D</kbd><span>Move</span><kbd>Space</kbd><span>Jump</span></div>
 <nav id="touch"><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="Space">▲</button></nav>
 <div id="deck">
@@ -72,7 +76,7 @@ dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
 <p>╱ &nbsp; Fireball · 10 mana<br>Draw a line ending at your target to blast through stone and wood.</p>
 <p>∧ &nbsp; Ice Wall · 20 mana<br>Draw a peak over a surface to raise a climbable wall of ice.</p>
 <p>○ &nbsp; Vortex · 25 mana<br>Circle a spot to launch crates and pull yourself into the air.</p>
-<p>Select a spell, press Fuse, then cast any spell for +15 mana. Match elements to amplify them or mix them to discover combinations. Press Fuse again to cancel.</p><p id="book"></p><p>Defeat hopping slimes and swooping bats. Ice freezes nearby enemies. Vortex damages anything caught inside. Fire imps shoot embers that ignite wood. Clear waves to recover one heart and increase mana regeneration. Switch to Sandbox for peaceful practice.</p>
+<p>Local duel uses one keyboard and automatic aim. Fireballs damage the other wizard. Ice blocks incoming shots and wind lifts your opponent. Press R for a rematch.</p><p>Select a spell, press Fuse, then cast any spell for +15 mana. Match elements to amplify them or mix them to discover combinations. Press Fuse again to cancel.</p><p id="book"></p><p>Defeat hopping slimes and swooping bats. Ice freezes nearby enemies. Vortex damages anything caught inside. Fire imps shoot embers that ignite wood. Clear waves to recover one heart and increase mana regeneration. Switch to Sandbox for peaceful practice.</p>
 <p>Crates spread fire to nearby wood. Ice extinguishes fires and makes slippery surfaces.</p><p>Point at rubble or a crate and press E to lift it. Aim and press E again to throw.</p><p>Explore east beyond the towers. Jump again in midair for a second leap.</p>
 <button>Resume</button></dialog>
 </main>

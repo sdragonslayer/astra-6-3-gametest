@@ -8,7 +8,7 @@ function icePlan(x,y,power=1){
   let col=mid+i-1
   for(let j=row;j>row-Math.round((i===1?6:5)*power)&&j>=0;j--){
    if(blocks.has(key(col,j)))continue
-   if([player,...props,...enemies].some(b=>overlaps(b,col*8,j*8,8,8)))break
+   if([player,...(duel?[rival]:[]),...props,...enemies].some(b=>overlaps(b,col*8,j*8,8,8)))break
    cells.push([col,j])
   }
  }
@@ -78,7 +78,7 @@ function point(e){
  return {x:Math.round(camera)+(e.clientX-r.left)*480/r.width,y:Math.min(208,(e.clientY-r.top)*H/r.height-offset)}
 }
 canvas.onpointerdown=e=>{
- if(e.button||stroke||dead)return
+ if(duel||e.button||stroke||dead)return
  aim=point(e)
  canvas.setPointerCapture(e.pointerId);stroke=[point(e)];stroke.id=e.pointerId
 }
