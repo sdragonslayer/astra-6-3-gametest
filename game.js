@@ -81,6 +81,7 @@ function scenery(){
  }
  c=canvas.getContext('2d')
 }
+bindCasting()
 window.onresize=scenery;scenery()
 const sprites=[
  ['         r','        rr','     r ro','   r rroo r','  rorrooor','  rooooorr',' rrooyyoor',' rroyyyyoor',' rooywwyoor',' rroywwyor','  royyyor','   rrror'],

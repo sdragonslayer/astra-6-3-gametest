@@ -77,6 +77,7 @@ function point(e){
  const r=canvas.getBoundingClientRect()
  return {x:Math.round(camera)+(e.clientX-r.left)*480/r.width,y:Math.min(208,(e.clientY-r.top)*H/r.height-offset)}
 }
+function bindCasting(){
 canvas.onpointerdown=e=>{
  if(duel||e.button||stroke||dead)return
  aim=point(e)
@@ -95,6 +96,7 @@ canvas.onpointerup=e=>{
  cast(...target())
  stroke=null
  if(e.pointerType==='touch')aim=null
+}
 }
 function target(){
  if(!stroke)return [selected,aim.x,aim.y]
