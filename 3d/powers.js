@@ -9,6 +9,7 @@ function disposeChunk(b){
 }
 function resetPowers(){
  for(const b of [...chunks])disposeChunk(b)
+ empty(tornados);document.body.classList.remove('frozen')
  flying=frozen=false;aimTile=null;reach=14
 }
 function detach(parts){
@@ -72,7 +73,7 @@ function lift(){
  if(!held&&aimTile)grabSection(aimTile)
  if(held){
   reach=clamp(ray.origin.distanceTo(held.o.position)-3,zoom+2,34)
-  held.thrown=false;held.v.set(0,0,0)
+  held.arranged=false;held.thrown=false;held.v.set(0,0,0)
  }
 }
 function steerHeld(dt){
@@ -106,5 +107,70 @@ function advanceChunks(dt){
    for(const m of mobs)if(m.o.position.distanceToSquared(p)<2)hit(m)
   }
  }
+}
+
+
+// A travelling funnel cuts through a column of terrain on each pulse.
+const tornados=[]
+function tornado(p,power=1){
+ const o=group(),v=new V(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4.8)
+ o.position.set(clamp(p.x,-21,21),0,clamp(p.z,-21,21))
+ for(let j=0;j<18;j++){
+  const y=j*.73,r=(.7+y*.28)*power
+  const a=mesh(o,hoop,j%3?0xafa3ff:0xe8eaff,.35*Math.sin(y),y,.35*Math.cos(y),r,r,1,false)
+  a.rotation.set(Math.PI/2+.15,y,0,'YXZ')
+ }
+ tornados.push({o,v,life:8,pulse:0,power})
+}
+function updateTornados(dt){
+ for(let i=tornados.length-1;i>=0;i--){
+  const s=tornados[i],center=s.o.position
+  s.life-=dt;s.pulse-=dt
+  if(s.life<=0){clear(s.o);tornados.splice(i,1);continue}
+  center.addScaledVector(s.v,dt);s.o.rotation.y+=dt*6
+  for(const axis of ['x','z'])if(Math.abs(center[axis])>21){
+   center[axis]=clamp(center[axis],-21,21);s.v[axis]*=-1
+  }
+  if(s.pulse<=0){
+   s.pulse=.14
+   let torn=0
+   for(const b of tiles.values()){
+    if(Math.hypot(b.x-center.x,b.z-center.z)>(2.1+Math.max(0,b.y)*.25)*s.power)continue
+    breakTile(b)
+    if(++torn===60)break
+   }
+   if(torn)collapse()
+  }
+  for(const b of [...debris,...chunks]){
+   if(b===held)continue
+   const p=b.o.position,x=center.x-p.x,z=center.z-p.z
+   if(x*x+z*z>64*s.power*s.power||p.y>16)continue
+   const target=3+Math.abs(Math.sin(p.x*.28+p.z*.22))*9
+   b.v.addScaledVector(new V(x*26+z*22,18+(target-p.y)*8,z*26-x*22),dt)
+   b.v.multiplyScalar(1-dt*3.1)
+   b.o.rotation.y+=dt*4
+  }
+  for(const m of mobs)if(m.cool<=0&&m.o.position.distanceTo(center)<4*s.power){
+   hit(m);m.cool=.5
+  }
+  if(!flying&&pos.distanceTo(center)<4*s.power)velocity.y=11
+ }
+}
+function toggleTime(){
+ frozen=!frozen
+ document.body.classList.toggle('frozen',frozen)
+ if(!frozen)for(const b of debris)b.arranged=false
+}
+// Stack loose stones in rings around the cursor, ready for a simultaneous volley.
+function arrange(){
+ if(!frozen)toggleTime()
+ const point=aim().clone();point.y=Math.max(4,point.y+3)
+ const pieces=debris.filter(b=>b.solid&&b!==held)
+ const dir=pick.ray.direction.clone().multiplyScalar(23)
+ pieces.forEach((b,i)=>{
+  const ring=Math.floor(i/36),angle=(i%36)*Math.PI/18+ring*.17
+  b.o.position.set(point.x+Math.cos(angle)*4,point.y+ring*.64,point.z+Math.sin(angle)*4)
+  b.v.copy(dir);b.arranged=b.thrown=true;b.life=12
+ })
 }
 

@@ -196,7 +196,7 @@ const keys=new Set(),velocity=new V(),mouse=new T.Vector2(),debris=[],attacks=[]
 let yaw=0,pitch=.31,zoom=8,mana=100,hp=5,jumps=1,mode=false,wave=0,immune=0,delay=0
 let stroke=null,orbit=null,selected=0,rune=null,held=null,clock=0,started=false
 const buttons=[...document.querySelectorAll('footer button')],dialog=$('dialog')
-const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor'],colors=[0xff792f,0x7beaff,0xc383ff,0xfff173,0xff5433]
+const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor','Tornado'],colors=[0xff792f,0x7beaff,0xc383ff,0xfff173,0xff5433,0xa1c7ff]
 const clear=o=>scene.remove(o)
 function empty(arr){for(const a of arr)clear(a.o);arr.length=0}
 function reset(){
@@ -291,12 +291,26 @@ function aim(x=mouse.x,y=mouse.y){
  const v=pick.ray.at(26,new V())
  v.y=clamp(v.y,-1,17);v.x=clamp(v.x,-22,22);v.z=clamp(v.z,-22,22);return v
 }
+// Keep physics transforms separate from the two shared render batches.
+const rubble=batch(cube,420),sparks=batch(cube,420)
+sparks.material.dispose();sparks.material=new T.MeshBasicMaterial()
+function drawDebris(){
+ rubble.count=sparks.count=0
+ for(const b of debris){
+  const o=b.solid?rubble:sparks
+  b.o.updateMatrix()
+  o.setMatrixAt(o.count,b.o.matrix)
+  o.setColorAt(o.count++,new T.Color(b.arranged?0x80faff:b===held?0xffd864:b.color))
+ }
+ for(const o of [rubble,sparks])if(o.count)o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true
+}
 function fragments(p,color,count=1,solid=false){
  for(let i=0;i<count;i++){
-  if(debris.length>=170){const old=debris.shift();clear(old.o);if(held===old)held=null}
+  if(debris.length>=420){const old=debris.shift();clear(old.o);if(held===old)held=null}
   const size=solid?.46:.16
-  const o=mesh(scene,cube,color,p.x,p.y,p.z,size,size,size,solid)
-  debris.push({o,v:new V(random()*8-4,random()*8+2,random()*8-4),life:solid?12:.6,solid})
+  const o=new T.Object3D()
+  o.position.copy(p);o.scale.setScalar(size)
+  debris.push({o,color,v:new V(random()*8-4,random()*8+2,random()*8-4),life:solid?25:.6,solid})
  }
 }
 function breakTile(b){
@@ -324,6 +338,7 @@ function burst(p,r){
 }
 const hoop=new T.TorusGeometry(1,.025,5,40)
 function spell(i,p,power){
+ if(i===5)return tornado(p,power)
  const x=Math.round(p.x),z=Math.round(p.z)
  if(i===0||i===4){
   const meteor=i===4, start=meteor?p.clone().add(new V(0,21,0)):pos.clone().add(new V(0,1.5,0))
@@ -374,7 +389,9 @@ function spell(i,p,power){
 
 function update(dt){
  clock+=dt;immune-=dt;mana=Math.min(100,mana+dt*13)
- walk(dt);steerHeld(dt);advanceChunks(dt)
+ walk(dt);steerHeld(dt)
+ if(frozen){if(dirty)rebuild();return}
+ updateTornados(dt);advanceChunks(dt)
  for(const a of attacks){
   const p=a.o.position,d=a.p.clone().sub(p)
   p.addScaledVector(d.normalize(),Math.min(a.speed*dt,p.distanceTo(a.p)))
@@ -403,6 +420,7 @@ function update(dt){
   }
   if(s.life<0){clear(s.o);storms.splice(i,1)}
  }
+ const impacts=[]
  for(let i=debris.length-1;i>=0;i--){
   const b=debris[i],p=b.o.position
   if(b===held)continue
@@ -412,13 +430,17 @@ function update(dt){
   if(b.thrown&&b.life>0){
    const m=mobs.find(m=>m.o.position.distanceTo(p)<1)
    if(m){hit(m);b.life=0}
-   if(at(p.x,p.y,p.z)){b.thrown=false;breakArea(p,1.15);b.life=0}
+   if(at(p.x,p.y,p.z)){b.thrown=false;impacts.push(p.clone());b.life=0}
   }
   const ground=floorY(p.x,p.z,p.y+.48)+.22
   if(p.y<ground&&b.v.y<=0){
    p.y=ground;b.v.x*=.8;b.v.z*=.8;b.v.y*=-.28
   }
   if(b.life<=0){clear(b.o);debris.splice(i,1)}
+ }
+ if(impacts.length){
+  for(const b of tiles.values())if(impacts.some(p=>(b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2<1.4))breakTile(b)
+  collapse()
  }
  for(let i=mobs.length-1;i>=0;i--){
   const m=mobs[i],p=m.o.position,d=pos.clone().sub(p)
@@ -445,6 +467,13 @@ function gesture(){
  for(const p of stroke){l=Math.min(l,p.x);r=Math.max(r,p.x);t=Math.min(t,p.y);u=Math.max(u,p.y)}
  const size=Math.hypot(r-l,u-t),power=clamp(.75+size/500,.85,1.75)
  if(size<14)return [selected,b.x,b.y,1]
+ let winding=0
+ for(let j=1;j<stroke.length;j++){
+  const angle=v=>Math.atan2(v.y-(u+t)/2,v.x-(l+r)/2)
+  const d=angle(stroke[j])-angle(stroke[j-1])
+  winding+=Math.atan2(Math.sin(d),Math.cos(d))
+ }
+ if(Math.abs(winding)>TAU*1.42)return [5,(l+r)/2,(t+u)/2,power]
  if(a.distanceTo(b)<size*.38&&Math.min(r-l,u-t)>size*.24)return [2,(l+r)/2,(t+u)/2,power]
  if(r-l>16&&u-t>16){
   const sign=Math.sign(b.x-a.x)
@@ -458,7 +487,7 @@ function gesture(){
  }
  return [0,b.x,b.y,power]
 }
-const cost=(i,p)=>Math.round([10,20,25,18,35][i]*p)+(rune===null?0:15)
+const cost=(i,p)=>Math.round([10,20,25,18,35,40][i]*p)+(rune===null?0:15)
 function cast(){
  const [i,x,y,p]=gesture(),n=cost(i,p)
  if(mana<n||!hp)return
@@ -484,6 +513,9 @@ window.onkeydown=e=>{
  if(e.code==='Space'&&!flying&&jumps>0){jumps--;velocity.y=9}
  if(e.code==='KeyF')rune=rune===null?selected:null
  if(e.code==='KeyE')lift()
+ if(e.code==='KeyT')toggleTime()
+ if(e.code==='KeyB')arrange()
+ if(e.code==='KeyX'&&held){held.v.set(0,0,0);held=null}
 }
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{stroke=orbit=null;keys.clear()}
@@ -510,11 +542,12 @@ view.onpointerup=e=>{
 const marker=mesh(scene,hoop,0xffffff,0,0,0,1,1,1,false)
 marker.rotation.x=Math.PI/2
 function hud(){
+ drawDebris()
  const [i,x,y,p]=gesture(),price=cost(i,p)
  marker.visible=!held&&!orbit&&hp>0
  marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)
  marker.quaternion.setFromUnitVectors(new V(0,0,1),aimNormal)
- marker.scale.setScalar([2.35,2,3.4,1.5,4][i]*p)
+ marker.scale.setScalar([2.35,2,3.4,1.5,4,2.1][i]*p)
  marker.material.color.setHex(mana<price?0xff1234:colors[i])
  pen.clearRect(0,0,ink.width,ink.height)
  pen.lineWidth=2;pen.strokeStyle=mana<price?'#ff4359':'#fff6c4';pen.shadowColor='#3b1b56';pen.shadowBlur=5
@@ -524,8 +557,9 @@ function hud(){
  $('#mana').textContent=Math.floor(mana)+' MP'
  $('#fill').style.width=mana+'%'
  $('#status').textContent=mode?'WAVE '+wave+' · '+mobs.length+' LEFT':'SANDBOX'
+ if(frozen)$('#status').textContent='TIME FROZEN · T RESUME'
  if(flying)$('#status').textContent+=' · FLIGHT'
- $('#hint').textContent=held?'E throw · Scroll reach · Q rotate':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':'WASD move · Right-drag orbit · G flight · E grab · F fuse'
+ $('#hint').textContent=held?'E throw · Scroll reach · Q rotate · X drop':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':frozen?'B arrange rubble · E queue throw · T release':'WASD move · Right-drag orbit · G flight · E grab · T freeze · F fuse'
 }
 mouse.set(innerWidth*.5,innerHeight*.47)
 reset()

@@ -52,6 +52,20 @@ keys.add('KeyQ');tick(30);keys.clear()
 assert(held.o.rotation.y>.2,'spin')
 lift();assert(!held&&chunks.some(c=>c.thrown),'throw')
 tick(180);assert(debris.length>0,'impact')
+reset();tick(120)
+stroke=Array.from({length:70},(_,i)=>new T.Vector2(300+80*Math.cos(i*.18),200+80*Math.sin(i*.18)))
+assert(gesture()[0]===5,'double loop');stroke=null
+spell(5,new V(-11,0,-8),1)
+const before=tiles.size
+tick(90);assert(tiles.size<before-50&&tornados[0].o.position.z< -10,'tornado')
+toggleTime()
+const hold=debris[0].o.position.clone()
+tick(30);assert(debris[0].o.position.equals(hold),'frozen')
+arrange();assert(debris.filter(b=>b.arranged).length>50,'arrange')
+const saved=debris[0].o.position.clone()
+toggleTime();tick(5);assert(!debris[0].o.position.equals(saved),'release')
+reset();tick(120);spell(5,new V(-11,0,-8),1);tick(60)
+assert(renderer.info.render.calls<100,'debris batching')
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`

@@ -29,6 +29,9 @@ dialog{max-width:min(94vw,420px);padding:24px;line-height:1.6;font-weight:normal
 dialog::backdrop{background:#100d22a1}
 dialog button{display:block;margin:auto}
 @media(max-width:850px){h1{display:none}button,.panel,footer button{font-size:12px;min-width:0;gap:4px;padding:8px}footer{gap:4px}#hint{font-size:11px}.panel{width:170px}}
+.frozen #status{color:#9efaff}
+.frozen #ink{box-shadow:inset 0 0 90px #6bdcff66}
+@media(max-width:900px){footer button{min-width:0;padding:8px;font-size:12px;gap:5px}}
 </style>
 <canvas id="view"></canvas><canvas id="ink"></canvas>
 <header><div class="panel"><span id="hp"></span><span id="mana"></span><div id="meter"><div id="fill"></div></div></div>
@@ -40,11 +43,12 @@ dialog button{display:block;margin:auto}
 <button style="--color:#7beaff"><b>∧</b>Ice Wall</button>
 <button style="--color:#d1a2ff"><b>○</b>Vortex</button>
 <button style="--color:#fff481"><b>Z</b>Bolt</button>
-<button style="--color:#ff8069"><b>∨</b>Meteor</button></footer>
+<button style="--color:#ff8069"><b>∨</b>Meteor</button><button style="--color:#a4ccff" title="Draw two loops"><b>◎</b>Tornado</button></footer>
 <dialog><strong>Moonfall Keep · 3D</strong>
 <p>WASD move · Space double jump<br>G flight · Space up · Shift down<br>Right-drag to orbit · Scroll to zoom</p>
 <p>Click to cast or draw a rune. Bigger strokes cost more and hit harder.</p>
-<p>F binds the selected spell to your next cast.<br>E grab / throw · Scroll reach · Q rotate<br>R reset</p>
+<p>F binds the selected spell to your next cast.<br>E grab / throw · Scroll reach · Q rotate · X drop<br>R reset</p>
+<p>Draw two loops for a moving tornado.<br>T freezes time. B arranges loose rubble for a volley. T releases it.</p>
 <p>Survival adds waves of monsters. Clear a wave to heal.</p><button>Resume</button></dialog>
 <script src="vendor/build/three.min.js"></script>
 <script src="powers.js"></script>
