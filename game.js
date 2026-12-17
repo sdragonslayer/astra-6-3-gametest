@@ -141,9 +141,10 @@ function tower(x,w,h,roof){
  }
  if(roof)for(let j=0;j<=w>>1;j++)for(let i=j;i<w-j;i++)add(x+i,top-j-1,'roof')
 }
+$('#rune').onclick=()=>inscribe(rune===null?selected:rune)
 $('#mode').onclick=()=>{combat=!combat;reset()}
 function reset(){
- camera=0;aim=null;held=null;keys.clear()
+ rune=null;$('#rune').textContent='Fuse';camera=0;aim=null;held=null;keys.clear()
  seed=44;blocks=new Map();shots=[];particles=[];winds=[];props=[]
  tower(2,9,11,true);tower(11,7,6,false);tower(41,7,5,false);tower(48,9,10,true)
  tower(0,3,5,false);tower(56,4,4,false)
@@ -309,6 +310,7 @@ const modal=$('dialog')
 function pause(guide){
  if(modal.open){modal.close();return}
  keys.clear();stroke=null
+ $('#book').textContent='Discovered spells · '+(learned.join(', ')||'None yet')
  $('dialog h2').textContent=guide?'Spell guide':'Paused'
  modal.showModal()
 }

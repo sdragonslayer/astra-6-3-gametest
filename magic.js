@@ -27,7 +27,34 @@ function ice(x,y,power=1){
 function select(i){
  selected=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
 }
-function price(i,power=1){return Math.round([10,20,25][i]*power)}
+let rune=null
+const names=['Fire','Ice','Wind']
+const recipes=['Inferno','Frostfire','Firestorm','Glacier','Blizzard','Cyclone']
+let learned=[]
+try{learned=JSON.parse(localStorage.moonfallBook||'[]')}catch{}
+function inscribe(i){
+ rune=rune===i?null:i
+ $('#rune').textContent=rune===null?'Fuse':names[rune]+' +'
+}
+function price(i,power=1){return Math.round([10,20,25][i]*power)+(rune===null?0:15)}
+function fuse(i,x,y,power){
+ const a=Math.min(i,rune),b=Math.max(i,rune)
+ const name=recipes[[0,3,5][a]+b-a]
+ if(!learned.includes(name)){
+  learned.push(name)
+  try{localStorage.moonfallBook=JSON.stringify(learned)}catch{}
+ }
+ $('#discovery').textContent=name+' · '+learned.length+'/6'
+ inscribe(rune)
+ if(a===b)return power*1.6
+ if(a===0){
+  if(b===1)for(const m of enemies){if(dist(m.x-x,m.y-y)<52)m.frozen=3}
+  if(i!==0)explode(x,y,power)
+ }
+ if(b===2&&i!==2)winds.push({x,y,radius:72*power,life:1.1})
+ if(a===1&&i!==1)ice(x,y,power)
+ return power
+}
 function cast(i,x,y,power=1){
  if(dead)return
  active=true
@@ -37,6 +64,7 @@ function cast(i,x,y,power=1){
  }
  sound([480,810,220][i],[110,1600,680][i],.38)
  mana-=cost
+ if(rune!==null)power=fuse(i,x,y,power)
  let p=player,dx=x-p.x,dy=y-p.y+11,d=dist(dx,dy)
  p.face=dx<0?-1:1
  if(i===0){
