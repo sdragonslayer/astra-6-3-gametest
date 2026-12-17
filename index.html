@@ -1,0 +1,81 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
+<title>Moonfall Keep • Spell Sandbox</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:#100e22;color:#fff4d2;font:15px Georgia,serif;overflow:hidden;touch-action:none}
+main{width:min(100vw,190dvh);height:min(100dvh,80vw);position:absolute;inset:0;margin:auto;container-type:inline-size}
+canvas{image-rendering:pixelated}
+#world{width:100%;height:100%;cursor:crosshair}
+header,footer,nav,button,.meter,.spell,.keys{display:flex;align-items:center}
+header,footer{position:absolute;left:2%;right:2%;justify-content:space-between;pointer-events:none}
+header{top:4%} footer{bottom:3%}
+button,.meter,dialog{background:#19152df5;color:inherit;border:1px solid #cca26a;box-shadow:inset 0 0 0 3px #29203c,0 0 0 2px #100e21,0 4px 0 2px #0a091980}
+button{font:inherit;cursor:pointer;justify-content:center;padding:0;pointer-events:auto;border-radius:4px}
+button:hover,button[aria-pressed=true]{background:#423054;border-color:#ffdf87;box-shadow:0 0 12px #ffce6666,inset 0 0 0 2px #6c4854}
+nav{gap:.85cqw}nav button{width:3.25cqw;height:3.25cqw}
+svg{width:52%;height:52%;fill:currentColor}
+.meter{padding:.35cqw .9cqw .35cqw .35cqw;gap:.8cqw;border-radius:4px}
+#portrait{width:4cqw;background:#362855;border:1px solid #815777}
+label{display:flex;justify-content:space-between;font:bold 1cqw monospace;letter-spacing:.08em}
+#bar{margin-top:.4cqw;width:12cqw;background:#100e20;height:.95cqw;padding:2px;outline:1px solid #715572}
+#fill{height:100%;background:linear-gradient(#afffff 20%,#46d6ff 21% 65%,#397bdc 66%)}
+h1{position:absolute;left:50%;transform:translateX(-50%);font:normal 1.85cqw Georgia;letter-spacing:.06em;text-shadow:0 2px #100d20;white-space:nowrap;margin:0;text-align:center}
+h1:before,h1:after{content:'✦';color:#efbb71;font-size:1.2cqw;margin:1cqw}
+small{display:block;font:bold .76cqw monospace;letter-spacing:.32em;color:#f5c58d;margin-top:.4cqw}
+h1:after{position:absolute;top:-.53cqw;left:100%}
+.keys{gap:.35cqw;font:1cqw system-ui;color:#dfd7ed;pointer-events:auto}
+kbd{font:bold 1cqw monospace;border:1px solid #83708a;background:#271e39;border-radius:4px;padding:.3cqw .55cqw;box-shadow:0 2px #090716}
+.keys span{margin:0 .65cqw 0 .2cqw}
+#deck{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:1cqw}
+.spell{gap:.6cqw;width:13cqw;height:4.6cqw;font:bold 1.24cqw Georgia}
+.spell canvas{width:3cqw}
+.spell svg{width:2.4cqw;fill:none;stroke:var(--color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tip{position:absolute;bottom:calc(100% + .85cqw);width:100%;text-align:center;font:1.05cqw system-ui;text-shadow:0 2px 3px black}
+dialog{padding:25px;max-width:min(440px,90vw);line-height:1.55;border-radius:6px}
+dialog::backdrop{background:#090720aa}dialog button{padding:9px 16px;margin:auto}
+#touch{display:none}
+@media(pointer:coarse){#touch{display:flex;gap:1cqw}.keys{display:none}#touch button{width:6cqw;height:6cqw;font-size:3cqw}}
+#mode{width:auto;padding:0 1cqw;font:bold 1.1cqw Georgia}
+#hearts{color:#ff737c;font-size:1.4cqw;letter-spacing:.16em;line-height:1.2}
+#notice{position:absolute;top:20%;width:100%;text-align:center;color:#fff4ce;text-shadow:0 2px 3px #170c25;font:bold 1.6cqw Georgia;pointer-events:none}
+dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
+</style>
+</head>
+<body>
+<main>
+<canvas id="world"></canvas>
+<div id="notice"></div><header>
+<div class="meter"><canvas id="portrait" width="24" height="24"></canvas><div><div id="hearts"></div><label>MANA <span id="amount">100 / 100</span></label><div id="bar"><div id="fill"></div></div></div></div>
+<h1>Moonfall Keep<small>SANDBOX</small></h1>
+<nav>
+<button id="mode" title="Switch modes and reset the arena">Sandbox</button>
+<button title="Spell guide (H)" id="help" style="font:bold 1.7cqw Georgia">?</button>
+<button title="Reset arena (R)" id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6L7.6 7.6A6.5 6.5 0 1 1 6 14H3a9.5 9.5 0 1 0 2.5-8.5Z"/></svg></button>
+<button title="Pause (Esc)" id="pause"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
+</nav></header>
+<footer>
+<div class="keys"><kbd>A</kbd><kbd>D</kbd><span>Move</span><kbd>Space</kbd><span>Jump</span></div>
+<nav id="touch"><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="Space">▲</button></nav>
+<div id="deck">
+<div id="tip">Draw a shape to cast · Click to cast</div>
+<button class="spell" style="--color:#ff9850"><canvas></canvas>Fireball<svg viewBox="0 0 26 24"><path d="M5 20 21 4"/></svg></button>
+<button class="spell" style="--color:#78efff"><canvas></canvas>Ice Wall<svg viewBox="0 0 26 24"><path d="M3 20 13 4 23 20"/></svg></button>
+<button class="spell" style="--color:#cb9bff"><canvas></canvas>Vortex<svg viewBox="0 0 26 24"><circle cx="13" cy="12" r="9"/></svg></button>
+</div>
+<div class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>Select spell</span><kbd>R</kbd> Reset</div>
+</footer>
+<dialog><h2>Spell guide</h2>Draw anywhere over the arena and release. Or pick a spell below and click a target. Mana refills automatically.
+<p>╱ &nbsp; Fireball · 10 mana<br>Draw a line ending at your target to blast through stone and wood.</p>
+<p>∧ &nbsp; Ice Wall · 20 mana<br>Draw a peak over a surface to raise a climbable wall of ice.</p>
+<p>○ &nbsp; Vortex · 25 mana<br>Circle a spot to launch crates and pull yourself into the air.</p>
+<p>Defeat hopping slimes and swooping bats. Ice freezes nearby enemies. Vortex damages anything caught inside. Clear a wave to recover one heart. Switch to Sandbox for peaceful practice.</p>
+<p>Jump again in midair for a second leap.</p>
+<button>Resume</button></dialog>
+</main>
+<script src="game.js"></script>
+</body></html>
+
