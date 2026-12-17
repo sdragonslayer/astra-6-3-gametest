@@ -87,7 +87,13 @@ function draw(){
  c.save();c.translate(Math.round((Math.random()-.5)*shake),offset)
  for(let b of blocks.values())drawBlock(b)
  heraldry(52,80);heraldry(420,88)
- for(let {x,y} of props){
+ for(let body of props){
+  const {x,y}=body
+  if(body===held)glow(x,y-5,22,'#73ffffdd')
+  if(body.rock){
+   box(x-3,y-6,6,6,'#241831');box(x-2,y-5,5,4,'#877293');box(x-2,y-5,4,1,'#cda696')
+   continue
+  }
   box(x-7,y-14,14,14,'#231328');box(x-6,y-13,12,12,'#ad5735');box(x-5,y-12,10,10,'#65313a')
   for(let i=0;i<10;i++){
    box(x-5+i,y-12+i,1,1,'#e79a4d');box(x+4-i,y-12+i,1,1,'#bd6739')
@@ -120,7 +126,7 @@ function draw(){
   box(x,y,1,1,'#ffce8299')
  }
  if((stroke||aim)&&!dead)preview()
- $('#tip').textContent=stroke?['Fireball','Ice Wall','Vortex'][target()[0]]+' · '+price(target()[0],target()[3])+' mana':'Draw a shape to cast · Click to cast'
+ $('#tip').textContent=held?'E · Throw toward cursor':stroke?['Fireball','Ice Wall','Vortex'][target()[0]]+' · '+price(target()[0],target()[3])+' mana':'Draw or click to cast · E to lift objects'
  if(stroke){
   c.beginPath()
   for(let p of stroke)c.lineTo(p.x,p.y)

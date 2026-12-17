@@ -96,6 +96,7 @@ const buttons=[...document.querySelectorAll('.spell')]
  el.width=el.height=i===3?24:16;c=el.getContext('2d');sprite(i,i===3?3:2,2)
 })
 c=canvas.getContext('2d')
+let held=null
 let blocks,props,player,shots,particles,winds,mana,shake,stroke,selected=0
 const key=(x,y)=>y*60+x, tile=(x,y)=>blocks.get(key(Math.floor(x/8),Math.floor(y/8)))
 function add(x,y,type){
@@ -116,7 +117,7 @@ function tower(x,w,h,roof){
 }
 $('#mode').onclick=()=>{combat=!combat;reset()}
 function reset(){
- keys.clear()
+ held=null;keys.clear()
  seed=44;blocks=new Map();shots=[];particles=[];winds=[];props=[]
  tower(2,9,11,true);tower(11,7,6,false);tower(41,7,5,false);tower(48,9,10,true)
  tower(0,3,5,false);tower(56,4,4,false)
@@ -170,6 +171,8 @@ function removeBlock(k){
  let b=blocks.get(k)
  if(!b)return
  burst(b.x+4,b.y+4,b.type==='ice'?'#9ffaff':'#87657b',5)
+ if(b.type!=='ice'&&props.length<44&&k%3===0)
+  props.push({rock:true,x:b.x+4,y:b.y+8,w:3,h:6,vx:random()*110-55,vy:-random()*100})
  blocks.delete(k)
 }
 function collapse(){
@@ -206,7 +209,18 @@ function step(dt){
  }
  time+=dt;mana=Math.min(100,mana+12*dt);shake=Math.max(0,shake-14*dt)
  winds=winds.filter(s=>(s.life-=dt)>0)
- for(let b of props)move(b,dt)
+ if(held&&!props.includes(held))held=null
+ for(let b of props){
+  if(b===held&&aim){
+   b.vx=(aim.x-b.x)*12;b.vy=(aim.y-b.y+5)*12
+  }
+  move(b,dt)
+  if(b.thrown&&dist(b.vx,b.vy)>90){
+   for(const m of enemies)if(overlaps(m,b.x-b.w,b.y-b.h,2*b.w,b.h)){
+    hurt(m);m.vx=b.vx*.5;m.vy=-90;b.thrown=false;break
+   }
+  }else b.thrown=false
+ }
  move(player,dt)
  fight(dt)
  shots=shots.filter(s=>{
@@ -224,6 +238,18 @@ function step(dt){
 }
 function down(k){
  if(dead)return
+ if(k==='KeyE'&&aim){
+  if(held){
+   let dx=aim.x-held.x,dy=aim.y-held.y,d=dist(dx,dy)
+   if(d<12){dx=aim.x-player.x;dy=aim.y-player.y;d=dist(dx,dy)}
+   held.vx=d?dx/d*320:player.face*320;held.vy=d?dy/d*320:-60
+   held.thrown=true;held=null
+  }else{
+   const distance=b=>dist(b.x-aim.x,b.y-b.h/2-aim.y)
+   held=props.filter(b=>distance(b)<35).sort((a,b)=>distance(a)-distance(b))[0]||null
+  }
+  active=true
+ }
  if(['KeyA','KeyD','ArrowLeft','ArrowRight','Space','KeyW','ArrowUp'].includes(k))active=true
  if(['Space','KeyW','ArrowUp'].includes(k)&&player.jumps>0){
   player.jumps--;player.vy=-187;burst(player.x,player.y,'#c796ff',10,32)
