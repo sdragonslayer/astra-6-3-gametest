@@ -32,11 +32,18 @@ dialog button{display:block;margin:auto}
 .frozen #status{color:#9efaff}
 .frozen #ink{box-shadow:inset 0 0 90px #6bdcff66}
 @media(max-width:900px){footer button{min-width:0;padding:8px;font-size:12px;gap:5px}}
+.tools{position:absolute;left:2%;top:calc(3% + 68px)}
+.tools.right{left:auto;right:2%}
+.tools button{font:600 13px system-ui;padding:8px 13px}
+@media(max-width:520px){.tools button{padding:6px;font-size:11px}header nav,.tools{gap:4px}}
 </style>
 <canvas id="view"></canvas><canvas id="ink"></canvas>
 <header><div class="panel"><span id="hp"></span><span id="mana"></span><div id="meter"><div id="fill"></div></div></div>
 <h1>✦ Moonfall Keep ✦<small id="status">SANDBOX</small></h1>
 <nav><button id="mode">Survival</button><button id="help">? </button><button id="reset" title="Reset (R)">↻</button></nav></header>
+<nav class="tools"><button id="fly">G · Fly</button><button id="time">T · Freeze</button></nav>
+<nav class="tools right"><button id="save" title="Replace your browser save">Save</button><button id="load" title="Restore your browser save">Load</button></nav>
+<div id="perf" hidden style="position:absolute;left:2%;top:calc(3% + 120px);background:#181029ce;padding:6px;font:12px monospace;pointer-events:none"></div>
 <div id="message"></div>
 <footer><div id="hint"></div>
 <button style="--color:#ff9952"><b>╱</b>Fireball</button>
@@ -45,12 +52,13 @@ dialog button{display:block;margin:auto}
 <button style="--color:#fff481"><b>Z</b>Bolt</button>
 <button style="--color:#ff8069"><b>∨</b>Meteor</button><button style="--color:#a4ccff" title="Draw two loops"><b>◎</b>Tornado</button></footer>
 <dialog><strong>Moonfall Keep · 3D</strong>
-<p>WASD move · Space double jump<br>G flight · Space up · Shift down<br>Right-drag to orbit · Scroll to zoom</p>
+<p>WASD move · Space double jump<br>G flight · Space up · Shift down · V blink<br>Right-drag to orbit · Scroll to zoom</p>
 <p>Click to cast or draw a rune. Bigger strokes cost more and hit harder.</p>
-<p>F binds the selected spell to your next cast.<br>E grab / throw · Scroll reach · Q rotate · X drop<br>R reset</p>
+<p>F binds the selected spell to your next cast.<br>E grab / throw · Scroll reach · Q rotate · X drop<br>R reset · P performance</p>
 <p>Draw two loops for a moving tornado.<br>T freezes time. B arranges loose rubble for a volley. T releases it.</p>
-<p>Survival adds waves of monsters. Clear a wave to heal.</p><button>Resume</button></dialog>
+<p>Save replaces one slot in this browser. Load restores it.</p><button>Resume</button></dialog>
 <script src="vendor/build/three.min.js"></script>
 <script src="powers.js"></script>
+<script src="world.js"></script>
 <script src="game.js"></script>
 </html>

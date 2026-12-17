@@ -1,4 +1,21 @@
-﻿'use strict'
+'use strict'
+function createVortex(p,power){
+  const o=group();o.position.copy(p);o.position.y+=1.3
+  for(let n=0;n<6;n++){
+   const ring=mesh(o,hoop,0xc59aff,0,n*.65-1.4,0,(.85+n*.55)*power, (.85+n*.55)*power,1,false)
+   ring.rotation.set(Math.PI/2+.28,n*.35,0)
+  }
+  storms.push({o,life:2.2,r:6*power})
+
+}
+function makeSlime(a){
+  const o=group();o.position.set(6*Math.cos(a),.5,6*Math.sin(a))
+  mesh(o,ball,0x72bc46,0,0,0,1.42,1.2,1.42)
+  for(const s of [-1,1])mesh(o,cube,0x221737,s*.22,.1,.55,.13,.24,.1)
+  mobs.push({o,hp:2,phase:a,cool:0})
+ return mobs.at(-1)
+}
+
 const $=s=>document.querySelector(s), T=THREE, V=T.Vector3, view=$('#view'),ink=$('#ink'),pen=ink.getContext('2d')
 const ctx=view.getContext('webgl2',{antialias:true})||view.getContext('webgl',{antialias:true})
 if(!ctx){
@@ -198,7 +215,7 @@ let stroke=null,orbit=null,selected=0,rune=null,held=null,clock=0,started=false
 const buttons=[...document.querySelectorAll('footer button')],dialog=$('dialog')
 const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor','Tornado'],colors=[0xff792f,0x7beaff,0xc383ff,0xfff173,0xff5433,0xa1c7ff]
 const clear=o=>scene.remove(o)
-function empty(arr){for(const a of arr)clear(a.o);arr.length=0}
+function empty(arr){for(const a of arr)if(a.o.parent)clear(a.o);arr.length=0}
 function reset(){
  resetPowers()
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
@@ -212,10 +229,7 @@ function spawn(){
  wave++
  for(let i=0;i<Math.min(3+wave,11);i++){
   const a=i*2.4
-  const o=group();o.position.set(6*Math.cos(a),.5,6*Math.sin(a))
-  mesh(o,ball,0x72bc46,0,0,0,1.42,1.2,1.42)
-  for(const s of [-1,1])mesh(o,cube,0x221737,s*.22,.1,.55,.13,.24,.1)
-  mobs.push({o,hp:2,phase:a,cool:0})
+  makeSlime(a)
  }
 }
 function floorY(x,z,ceiling=24){
@@ -306,7 +320,7 @@ function drawDebris(){
 }
 function fragments(p,color,count=1,solid=false){
  for(let i=0;i<count;i++){
-  if(debris.length>=420){const old=debris.shift();clear(old.o);if(held===old)held=null}
+  if(debris.length>=420){debris.splice(debris[0]===held?1:0,1)}
   const size=solid?.46:.16
   const o=new T.Object3D()
   o.position.copy(p);o.scale.setScalar(size)
@@ -356,12 +370,7 @@ function spell(i,p,power){
   }
  }else if(i===2){
   breakArea(p,3.4*power)
-  const o=group();o.position.copy(p);o.position.y+=1.3
-  for(let n=0;n<6;n++){
-   const ring=mesh(o,hoop,0xc59aff,0,n*.65-1.4,0,(.85+n*.55)*power, (.85+n*.55)*power,1,false)
-   ring.rotation.set(Math.PI/2+.28,n*.35,0)
-  }
-  storms.push({o,life:2.2,r:6*power})
+  createVortex(p,power)
  }else{
   breakArea(p,1.5*power)
   const path=[p.clone().add(new V(0,22,0)),p]
@@ -388,7 +397,9 @@ function spell(i,p,power){
 }
 
 function update(dt){
- clock+=dt;immune-=dt;mana=Math.min(100,mana+dt*13)
+ clock+=dt
+ if(!frozen)immune-=dt
+ mana=Math.min(100,mana+dt*13)
  walk(dt);steerHeld(dt)
  if(frozen){if(dirty)rebuild();return}
  updateTornados(dt);advanceChunks(dt)
@@ -436,7 +447,7 @@ function update(dt){
   if(p.y<ground&&b.v.y<=0){
    p.y=ground;b.v.x*=.8;b.v.z*=.8;b.v.y*=-.28
   }
-  if(b.life<=0){clear(b.o);debris.splice(i,1)}
+  if(b.life<=0){debris.splice(i,1)}
  }
  if(impacts.length){
   for(const b of tiles.values())if(impacts.some(p=>(b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2<1.4))breakTile(b)
@@ -509,7 +520,9 @@ window.onkeydown=e=>{
  if(!hp)return
  keys.add(e.code)
  if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))started=true
- if(e.code==='KeyG'){flying=!flying;velocity.y=flying?4:0}
+ if(e.code==='KeyP')$('#perf').hidden=!$('#perf').hidden
+ if(e.code==='KeyV')blink()
+ if(e.code==='KeyG')$('#fly').click()
  if(e.code==='Space'&&!flying&&jumps>0){jumps--;velocity.y=9}
  if(e.code==='KeyF')rune=rune===null?selected:null
  if(e.code==='KeyE')lift()
@@ -553,23 +566,35 @@ function hud(){
  pen.lineWidth=2;pen.strokeStyle=mana<price?'#ff4359':'#fff6c4';pen.shadowColor='#3b1b56';pen.shadowBlur=5
  if(stroke){pen.beginPath();for(const v of stroke)pen.lineTo(v.x,v.y);pen.stroke()}
  if(!orbit){pen.beginPath();pen.arc(x,y,6,0,TAU);pen.stroke()}
+ $('#fly').classList.toggle('active',flying)
+ $('#time').classList.toggle('active',frozen)
+ $('#fly').textContent=flying?'G · Land':'G · Fly'
+ $('#time').textContent=frozen?'T · Resume':'T · Freeze'
  $('#hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp)
  $('#mana').textContent=Math.floor(mana)+' MP'
  $('#fill').style.width=mana+'%'
  $('#status').textContent=mode?'WAVE '+wave+' · '+mobs.length+' LEFT':'SANDBOX'
  if(frozen)$('#status').textContent='TIME FROZEN · T RESUME'
  if(flying)$('#status').textContent+=' · FLIGHT'
- $('#hint').textContent=held?'E throw · Scroll reach · Q rotate · X drop':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':frozen?'B arrange rubble · E queue throw · T release':'WASD move · Right-drag orbit · G flight · E grab · T freeze · F fuse'
+ $('#hint').textContent=held?'E throw · Scroll reach · Q rotate · X drop':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':frozen?'B arrange rubble · E queue throw · T release':flying?'Space up · Shift down · Right-drag orbit · E grab':'WASD move · Right-drag orbit · Draw or click · E grab · F fuse'
 }
+bindWorld()
+$('#fly').onclick=()=>{if(hp&&!dialog.open){flying=!flying;velocity.y=flying?4:0}}
+$('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
 mouse.set(innerWidth*.5,innerHeight*.47)
 reset()
-let last=performance.now()
+let last=performance.now(),sampleStart=last,frames=0
 function frame(ms){
  const delta=Math.max(0,Math.min(.08,(ms-last)/1000));last=ms
  if(!dialog.open){
   let left=delta*(stroke?.28:1)
   while(left>0&&hp){const dt=Math.min(left,1/90);update(dt);left-=dt}
   follow();hud();renderer.render(scene,camera)
+  frames++
+  if(ms-sampleStart>=600){
+   $('#perf').textContent=Math.round(1000*frames/(ms-sampleStart))+' fps · '+renderer.info.render.calls+' draws · '+tiles.size+' blocks · '+debris.length+' fragments'
+   sampleStart=ms;frames=0
+  }
  }
  requestAnimationFrame(frame)
 }

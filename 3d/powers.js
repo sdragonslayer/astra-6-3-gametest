@@ -174,3 +174,25 @@ function arrange(){
  })
 }
 
+
+// Check intermediate positions so a blink cannot cross a solid wall.
+function blink(){
+ if(mana<12||!hp)return
+ const direction=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW'))
+ if(!direction.lengthSq())direction.z=-1
+ direction.normalize().applyAxisAngle(new V(0,1,0),yaw)
+ const end=pos.clone()
+ let steps=0
+ for(;steps<32;steps++){
+  const x=end.x+direction.x*.25,z=end.z+direction.z*.25
+  if(Math.max(Math.abs(x),Math.abs(z))>21.8||blocked(x,pos.y,z))break
+  end.set(x,pos.y,z)
+ }
+ if(!steps)return
+ mana-=12;started=true
+ for(let i=0;i<=steps;i+=2){
+  const p=pos.clone().lerp(end,i/steps)
+  p.y+=.7;fragments(p,0x80e4ff,2)
+ }
+ pos.copy(end)
+}

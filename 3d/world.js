@@ -1,0 +1,89 @@
+﻿'use strict'
+const slot='moonfall3d.world.v1'
+function packBody(b){
+ return {position:b.o.position.toArray(),rotation:b.o.quaternion.toArray(),
+  velocity:b.v?.toArray(),held:b===held,thrown:b.thrown}
+}
+function unpackBody(b,data){
+ b.o.position.fromArray(data.position)
+ b.o.quaternion.fromArray(data.rotation)
+ if(data.velocity)b.v.fromArray(data.velocity)
+ if(data.held)held=b
+ b.thrown=data.thrown
+ return b
+}
+function snapshot(){
+ return {
+  tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
+  wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
+  mode,wave,started,delay,clock,frozen,
+  mobs:mobs.map(m=>({...packBody(m),hp:m.hp,phase:m.phase,cool:m.cool})),
+  debris:debris.filter(b=>b.solid).map(b=>({...packBody(b),color:b.color,life:b.life,arranged:b.arranged})),
+  chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks})),
+  tornados:tornados.map(s=>({...packBody(s),power:s.power,life:s.life,pulse:s.pulse})),
+  storms:storms.filter(s=>s.r).map(s=>({...packBody(s),life:s.life,r:s.r})),
+  attacks:attacks.map(a=>({...packBody(a),r:a.r,speed:a.speed,p:a.p.toArray()}))
+ }
+}
+function restore(data){
+ if(!data||!Array.isArray(data.tiles)||!data.wizard)throw Error('No saved world')
+ mode=false;reset()
+ mode=data.mode;wave=data.wave;started=data.started;delay=data.delay;clock=data.clock
+ $('#mode').textContent=mode?'Sandbox':'Survival'
+ const w=data.wizard
+ pos.fromArray(w.p);velocity.fromArray(w.v);hero.rotation.y=w.angle
+ hp=w.hp;mana=w.mana;jumps=w.jumps;immune=w.immune;flying=w.flying
+ yaw=w.yaw;pitch=w.pitch;zoom=w.zoom;select(w.selected);rune=w.rune;reach=w.reach
+ tiles.clear()
+ for(const row of data.tiles)put(...row)
+ rebuild()
+ for(const m of data.mobs){
+  const body=unpackBody(makeSlime(m.phase),m)
+  body.cool=m.cool;body.hp=m.hp
+ }
+ for(const b of data.debris){
+  fragments(new V(),b.color,1,true)
+  const body=unpackBody(debris.at(-1),b)
+  body.life=b.life;body.arranged=b.arranged
+ }
+ for(const b of data.chunks)unpackBody(createChunk(b.blocks,new V()),b)
+ for(const s of data.tornados){
+  tornado(new V(),s.power)
+  const body=unpackBody(tornados.at(-1),s)
+  body.life=s.life;body.pulse=s.pulse
+ }
+ for(const s of data.storms){
+  createVortex(new V(),s.r/6)
+  unpackBody(storms.at(-1),s).life=s.life
+ }
+ for(const a of data.attacks){
+  const meteor=a.speed===26
+  spell(meteor?4:0,new V().fromArray(a.p),a.r/(meteor?4:2.35))
+  unpackBody(attacks.at(-1),a)
+ }
+ if(data.frozen)toggleTime()
+ follow()
+}
+let toastTimer
+function notifyWorld(message){
+ clearTimeout(toastTimer)
+ $('#message').textContent=message
+ toastTimer=setTimeout(()=>{if(hp)$('#message').textContent=''},1900)
+}
+function bindWorld(){
+ $('#save').onclick=()=>{
+  if(!hp)return
+  try{
+   localStorage.setItem(slot,JSON.stringify(snapshot()))
+   notifyWorld('World saved in this browser')
+  }catch{notifyWorld('Save failed · Check browser storage')}
+ }
+ $('#load').onclick=()=>{
+  try{
+   const data=localStorage.getItem(slot)
+   if(!data)return notifyWorld('No saved world yet')
+   restore(JSON.parse(data))
+   notifyWorld('World restored')
+  }catch{notifyWorld('Could not load this save')}
+ }
+}
