@@ -31,9 +31,9 @@ h1:after{position:absolute;top:-.53cqw;left:100%}
 kbd{font:bold 1cqw monospace;border:1px solid #83708a;background:#271e39;border-radius:4px;padding:.3cqw .55cqw;box-shadow:0 2px #090716}
 .keys span{margin:0 .65cqw 0 .2cqw}
 #deck{position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:1cqw}
-.spell{gap:.6cqw;width:13cqw;height:4.6cqw;font:bold 1.24cqw Georgia}
-.spell canvas{width:3cqw}
-.spell svg{width:2.4cqw;fill:none;stroke:var(--color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spell{gap:.32cqw;width:11.2cqw;height:4.6cqw;font:bold 1.24cqw Georgia}
+.spell canvas{width:2.55cqw}
+.spell svg{width:1.85cqw;fill:none;stroke:var(--color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tip{position:absolute;bottom:calc(100% + .85cqw);width:100%;text-align:center;font:1.05cqw system-ui;text-shadow:0 2px 3px black}
 dialog{padding:25px;max-width:min(440px,90vw);line-height:1.55;border-radius:6px}
 dialog::backdrop{background:#090720aa}dialog button{padding:9px 16px;margin:auto}
@@ -47,6 +47,11 @@ dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
 #duelKeys{display:none}
 .dueling #duelKeys{display:flex;width:100%;justify-content:space-around;text-align:center;font:bold 1.2cqw/1.7 monospace}
 .dueling header{justify-content:flex-end}
+.dueling dialog p,.dueling dialog h2{display:none}
+.dueling dialog:before{content:'Auto-aim · Fire hits, ice blocks, wind lifts. R for rematch.';display:block;margin-bottom:1rem}
+#book{font-size:.86em;color:#eac487}
+#deck{gap:.6cqw}
+@media(pointer:coarse){#deck{left:57%}}
 </style>
 </head>
 <body>
@@ -56,7 +61,7 @@ dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
 <div class="meter"><canvas id="portrait" width="24" height="24"></canvas><div><div id="hearts"></div><label>MANA <span id="amount">100 / 100</span></label><div id="bar"><div id="fill"></div></div></div></div>
 <h1>Moonfall Keep<small>SANDBOX</small></h1>
 <nav>
-<button id="duel" title="Two players on one keyboard">Duel</button><button id="rune" title="Bind selected element to the next cast for 15 extra mana">Fuse</button><button id="sound" title="Toggle sound" style="font-size:1.6cqw">♫</button><button id="mode" title="Switch modes and reset the arena">Sandbox</button>
+<button id="duel" title="Two players on one keyboard">Duel</button><button id="rune" title="Fuse (F) · +15 mana">Fuse</button><button id="sound" title="Toggle sound" style="font-size:1.6cqw">♫</button><button id="mode" title="Switch modes and reset the arena">Sandbox</button>
 <button title="Spell guide (H)" id="help" style="font:bold 1.7cqw Georgia">?</button>
 <button title="Reset arena (R)" id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6L7.6 7.6A6.5 6.5 0 1 1 6 14H3a9.5 9.5 0 1 0 2.5-8.5Z"/></svg></button>
 <button title="Pause (Esc)" id="pause"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
@@ -69,15 +74,16 @@ dialog{max-height:90dvh;overflow:auto;touch-action:pan-y}
 <button class="spell" style="--color:#ff9850"><canvas></canvas>Fireball<svg viewBox="0 0 26 24"><path d="M5 20 21 4"/></svg></button>
 <button class="spell" style="--color:#78efff"><canvas></canvas>Ice Wall<svg viewBox="0 0 26 24"><path d="M3 20 13 4 23 20"/></svg></button>
 <button class="spell" style="--color:#cb9bff"><canvas></canvas>Vortex<svg viewBox="0 0 26 24"><circle cx="13" cy="12" r="9"/></svg></button>
+<button class="spell" style="--color:#fff680"><canvas></canvas>Bolt<svg viewBox="0 0 26 24"><path d="M5 4H21L5 20H21"/></svg></button>
+<button class="spell" style="--color:#ff7e62"><canvas></canvas>Meteor<svg viewBox="0 0 26 24"><path d="M3 4 13 20 23 4"/></svg></button>
 </div>
-<div class="keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>Select spell</span><kbd>R</kbd> Reset</div>
+<div class="keys"><kbd>F</kbd><span>Fuse</span><kbd>R</kbd> Reset</div>
 </footer>
-<dialog><h2>Spell guide</h2>Draw anywhere over the arena and release. Or pick a spell below and click a target. Drawing slows time. Larger shapes use more mana for stronger magic. Click for the base costs below.
-<p>╱ &nbsp; Fireball · 10 mana<br>Draw a line ending at your target to blast through stone and wood.</p>
-<p>∧ &nbsp; Ice Wall · 20 mana<br>Draw a peak over a surface to raise a climbable wall of ice.</p>
-<p>○ &nbsp; Vortex · 25 mana<br>Circle a spot to launch crates and pull yourself into the air.</p>
-<p>Local duel uses one keyboard and automatic aim. Fireballs damage the other wizard. Ice blocks incoming shots and wind lifts your opponent. Press R for a rematch.</p><p>Select a spell, press Fuse, then cast any spell for +15 mana. Match elements to amplify them or mix them to discover combinations. Press Fuse again to cancel.</p><p id="book"></p><p>Defeat hopping slimes and swooping bats. Ice freezes nearby enemies. Vortex damages anything caught inside. Fire imps shoot embers that ignite wood. Clear waves to recover one heart and increase mana regeneration. Switch to Sandbox for peaceful practice.</p>
-<p>Crates spread fire to nearby wood. Ice extinguishes fires and makes slippery surfaces.</p><p>Point at rubble or a crate and press E to lift it. Aim and press E again to throw.</p><p>Explore east beyond the towers. Jump again in midair for a second leap.</p>
+<dialog><h2>Spell guide</h2>
+<p>Draw a rune or select a spell and click. Bigger strokes cost more and hit harder.</p>
+<p>╱ Fireball blasts · ∧ Ice Wall freezes<br>○ Vortex tears and spins · Z Bolt chains<br>∨ Meteor strikes from above</p>
+<p><b>F</b> Fuse with the next cast (+15 mana). Press again to cancel.<br><b>E</b> Lift or throw · <b>Space</b> Double jump · <b>R</b> Reset</p>
+<p id="book"></p>
 <button>Resume</button></dialog>
 </main>
 <script src="physics.js"></script>

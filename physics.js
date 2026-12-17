@@ -14,8 +14,10 @@ function move(b,dt){
  for(let s of winds){
   let dx=s.x-b.x,dy=s.y-b.y+b.h/2
   if(dist(dx,dy)<s.radius){
-   b.vx+=(dx*19-b.vx*3)*dt
-   b.vy+=(dy*15-545-b.vy*2)*dt
+   const spin=hero?10:32
+   b.vx+=(dx*42+dy*spin-b.vx*5)*dt
+   b.vy+=(dy*42-dx*spin-680-b.vy*5)*dt
+   if(!hero)b.thrown=true
   }
  }
  b.ground=false
@@ -35,7 +37,7 @@ function move(b,dt){
    }else b.y=y+h+b.h
    b[v]=0
   }
-  resolve(-100,208,worldWidth+200,500)
+  resolve(-100,floor,worldWidth+200,500)
   for(let x=Math.max(0,Math.floor((b.x-b.w)/8));x<=Math.min(columns-1,Math.floor((b.x+b.w)/8));x++)
    for(let y=Math.floor((b.y-b.h)/8);y<=Math.floor(b.y/8);y++)
     if(blocks.has(key(x,y)))resolve(x*8,y*8,8,8)

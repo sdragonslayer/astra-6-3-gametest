@@ -1,4 +1,4 @@
-﻿const $=s=>document.querySelector(s), canvas=$('#world'), W=480, floor=208
+﻿const $=s=>document.querySelector(s), canvas=$('#world'), W=480, floor=224
 const bg=document.createElement('canvas')
 let c=canvas.getContext('2d'), H,offset,seed,time=0
 const random=()=> (seed=seed*16807%2147483647)/2147483647
@@ -74,11 +74,6 @@ function scenery(){
  let shade=c.createLinearGradient(0,208,0,240)
  shade.addColorStop(0,'#100e2200');shade.addColorStop(1,'#100e22')
  box(0,208,480,H,shade)
- for(let x=0;x<480;x++){
-  box(x,208,1,Math.floor(random()*6+2),'#35314a')
-  box(x,207-random()*3,1,4,random()<.5?'#608754':'#385951')
-  box(x,206-random()*2,1,1,'#c4bd62')
- }
  c=canvas.getContext('2d')
 }
 bindCasting()
@@ -93,8 +88,13 @@ function sprite(i,x,y){
  sprites[i].forEach((row,j)=>[...row].forEach((v,k)=>{if(v!=' ')box(x+k,y+j,1,1,palette[v])}))
 }
 const buttons=[...document.querySelectorAll('.spell')]
+sprites.push(
+ ['       yyw','      ywwy','     ywwy','    ywwy','   ywwyyyyy','  ywwwwwwy',' yyyyywwy','     ywy','    ywy','   ywy','  yy',' y'],
+ ['         ro','      r oyo','     r oyor','    rooyor','   royyor','  rooooyr',' roydppor',' royppvdr',' rodvvddr','  rddddr','   rrrr'])
 ;[...buttons.map(b=>b.firstChild),$('#portrait')].forEach((el,i)=>{
- el.width=el.height=i===3?24:16;c=el.getContext('2d');sprite(i,i===3?3:2,2)
+ const portrait=el.id==='portrait'
+ el.width=el.height=portrait?24:16;c=el.getContext('2d')
+ sprite(portrait?3:i>=3?i+1:i,portrait?3:2,2)
 })
 c=canvas.getContext('2d')
 let audio,muted=false
@@ -121,6 +121,7 @@ $('#sound').onclick=()=>{
  $('#sound').textContent=muted?'×':'♫'
  sound(450,650,.2)
 }
+let effects=[]
 let held=null
 let blocks,props,player,shots,particles,winds,mana,shake,stroke,selected=0
 const columns=120, worldWidth=columns*8
@@ -147,7 +148,9 @@ $('#duel').onclick=()=>{duel=!duel;combat=!duel;reset()}
 $('#mode').onclick=()=>{duel=false;combat=!combat;reset()}
 function reset(){
  rune=null;$('#rune').textContent='Fuse';camera=0;aim=null;held=null;keys.clear()
- seed=44;blocks=new Map();shots=[];particles=[];winds=[];props=[]
+ seed=44;blocks=new Map();effects=[]
+ for(let x=0;x<columns;x++)for(let y=26;y<=27;y++)add(x,y,'soil')
+ shots=[];particles=[];winds=[];props=[]
  tower(2,9,11,true);tower(11,7,6,false);tower(41,7,5,false);tower(48,9,10,true)
  tower(0,3,5,false);tower(56,4,4,false)
  tower(66,7,3,false);tower(74,7,8,true);tower(91,7,4,false)
@@ -202,18 +205,19 @@ function drawBlock({x,y,type:t,n}){
 function burst(x,y,col,count,speed=85){
  for(let i=0;i<count;i++)particles.push({x,y,col,vx:(Math.random()-.5)*speed*2,vy:-Math.random()*speed,life:.18+Math.random()*.55})
 }
-function removeBlock(k){
+function removeBlock(k,torn=false){
  let b=blocks.get(k)
  if(!b)return
  burst(b.x+4,b.y+4,b.type==='ice'?'#9ffaff':'#87657b',5)
+ if(b.type==='roof'&&!tile(b.x,b.y-1))burst(b.x,b.y-6,'#d73968',6,65)
  if(b.type==='ice')burst(b.x,b.y,'#ddfaffaa',12,95)
- if(b.type!=='ice'&&props.length<44&&k%3===0)
-  props.push({rock:true,x:b.x+4,y:b.y+8,w:3,h:6,vx:random()*110-55,vy:-random()*100})
+ if(props.length<84&&(torn||b.type!=='ice'&&k%3===0))
+  props.push({rock:true,material:b.type,x:b.x+4,y:b.y+8,w:3,h:6,vx:random()*110-55,vy:-random()*100})
  blocks.delete(k)
 }
 function collapse(){
  const seen=new Set()
- for(let x=0;x<columns;x++)if(blocks.has(key(x,25)))seen.add(key(x,25))
+ for(let x=0;x<columns;x++)if(blocks.has(key(x,27)))seen.add(key(x,27))
  for(let k of seen)for(let i of [k-columns,k+columns,k-1,k+1]){
   if(Math.abs(i%columns-k%columns)<=1&&blocks.has(i))seen.add(i)
  }
@@ -241,13 +245,25 @@ function explode(x,y,power=1){
  burst(x,y,'#ff6735',32,128);burst(x,y,'#ffe478',24)
 }
 const keys=new Set()
+// Swirl light debris and deflect projectiles while retaining momentum on exit.
+function swirl(p,dt){
+ for(const s of winds){
+  const dx=s.x-p.x,dy=s.y-p.y
+  if(dx*dx+dy*dy>s.radius*s.radius)continue
+  p.vx+=dt*(dx*70+dy*52-6*p.vx)
+  p.vy+=dt*(dy*70-dx*52-6*p.vy-260)
+ }
+}
 function step(dt){
  if(dead){
   dead=Math.max(0,dead-dt)
   if(!dead)reset()
   return
  }
+ for(const p of shots)swirl(p,dt)
+ for(const p of embers)swirl(p,dt)
  time+=dt;mana=Math.min(100,mana+regen*dt);shake=Math.max(0,shake-14*dt)
+ effects=effects.filter(e=>(e.life-=dt)>0)
  if(duel){duelStep(dt);updateParticles(dt);return}
  winds=winds.filter(s=>(s.life-=dt)>0)
  props=props.filter(b=>{
@@ -283,7 +299,7 @@ function step(dt){
  shots=shots.filter(s=>{
   s.x+=s.vx*dt;s.y+=s.vy*dt
   burst(s.x,s.y,'#ff943d',1,14)
-  if(impact(s.x,s.y)||dist(s.x-s.tx,s.y-s.ty)<3){
+  if((s.meteor&&s.y>=s.ty)||impact(s.x,s.y)||dist(s.x-s.tx,s.y-s.ty)<3){
    explode(s.x,s.y,s.power);return false
   }
   return (s.life-=dt)>0
@@ -292,8 +308,9 @@ function step(dt){
 }
 function updateParticles(dt){
  particles=particles.filter(p=>{
+  swirl(p,dt)
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=255*dt
-  return (p.life-=dt)>0&&p.y<212
+  return (p.life-=dt)>0&&p.y<floor+4
  })
 }
 function down(k){
@@ -326,7 +343,7 @@ const modal=$('dialog')
 function pause(guide){
  if(modal.open){modal.close();return}
  keys.clear();stroke=null
- $('#book').textContent='Discovered spells · '+(learned.join(', ')||'None yet')
+ $('#book').textContent='Fusions · '+(learned.join(', ')||'None yet')
  $('dialog h2').textContent=guide?'Spell guide':'Paused'
  modal.showModal()
 }
@@ -338,7 +355,7 @@ window.onkeydown=e=>{
  if(e.code==='Space')e.preventDefault()
  if(e.code==='KeyR')reset()
  if(e.code==='Escape'||e.code==='KeyH')pause(e.code==='KeyH')
- if(/^Digit[123]$/.test(e.code))select(Number(e.key)-1)
+ if(e.code==='KeyF'&&!duel)$('#rune').click()
  down(e.code)
 }
 window.onkeyup=e=>keys.delete(e.code)

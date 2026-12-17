@@ -18,7 +18,7 @@ function duelSpell(code){
  sound(490,100+i*220,.25)
  if(i===0)shots.push({owner:p,x:p.x,y:p.y-10,vx:dx/d*235,vy:dy/d*235,life:2})
  if(i===1)ice(p.x+p.face*30,p.y,.72)
- if(i===2)winds.push({x:t.x,y:t.y-25,radius:48,life:.55})
+ if(i===2)vortex(t.x,t.y-25,.67)
 }
 function duelStep(dt){
  if(winner)return
@@ -120,7 +120,10 @@ function fight(dt){
   }
   for(const s of winds){
    if(dist(s.x-m.x,s.y-m.y)<s.radius){
-    if(m.bat){m.vx+=(s.x-m.x)*dt*25;m.vy+=(s.y-m.y)*dt*25}
+    if(m.bat){
+     m.vx+=(s.x-m.x+s.y-m.y)*dt*25
+     m.vy+=(s.y-m.y-s.x+m.x)*dt*25
+    }
     if(m.flash<=0)hurt(m)
    }
   }

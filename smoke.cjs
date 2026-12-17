@@ -50,12 +50,26 @@ explode(49,150);assert(props.some(b=>b.rock),'debris')
 reset();explode(152,202);assert(props[0].burn,'fire')
 ice(168,200,1);assert(!props[0].burn,'extinguish')
 reset();player.x=725;tick(180);assert(camera>440,'camera');draw()
-for(let a=0;a<3;a++)for(let b=a;b<3;b++){reset();inscribe(a);cast(b,275,190);tick(20);draw()}
-assert(learned.length===6,'fuse')
+select(4)
+for(const key of ['1','2','3'])onkeydown({code:'Digit'+key,key})
+assert(selected===4,'number keys')
+onkeydown({code:'KeyF'});assert(rune===4,'fuse key')
+onkeydown({code:'KeyF'});assert(rune===null,'cancel')
+stroke=[{x:100,y:100},{x:150,y:100},{x:100,y:150},{x:150,y:150}]
+assert(target()[0]===3,'bolt')
+stroke=[{x:100,y:100},{x:130,y:150},{x:160,y:100}]
+assert(target()[0]===4,'meteor')
+reset();vortex(240,202,1);tick(12)
+assert(!tile(240,212)&&props.some(b=>b.material==='soil'&&b.y<208),'torn soil')
+const spark={x:270,y:202,vx:0,vy:0}
+swirl(spark,1/120);assert(spark.vx<0&&spark.vy>0,'swirl')
+reset();meteor(240,208,1);tick(120);assert(!tile(240,212),'meteor crater')
+for(let a=0;a<5;a++)for(let b=a;b<5;b++){reset();inscribe(a);cast(b,275,190);tick(20);draw()}
+assert(learned.length===15,'fuse')
 $('#duel').click();tick(160);down('KeyJ');tick(80);draw()
 assert(player.hp===4,'p2 shot '+player.hp)
 reset();tick(160)
-for(let i=0;i<8&&!winner;i++){down('KeyQ');tick(145)}
+for(let i=0;i<24&&!winner;i++){down('KeyQ');tick(145)}
 assert(winner==='Violet','winner '+rival.hp)
 $('#duel').click();assert(combat&&!duel,'exit')
 document.title='PASS'
