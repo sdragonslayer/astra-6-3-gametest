@@ -4,7 +4,7 @@ function spawnWave(){
  player.hp=Math.min(5,player.hp+1)
  for(let i=0;i<Math.min(8,wave+2);i++){
   const bat=i%3===2
-  const x=[92,372,240,330,140,177,55,422][i]
+  const x=Math.round(camera)+[92,372,240,330,140,177,55,422][i]
   let y=bat?80:48-i*3
   while(y>12-offset&&[...blocks.values()].some(b=>overlaps({x,y,w:7,h:11},b.x,b.y,8,8)))y-=8
   const hp=bat?1:Math.min(3,2+Math.floor(wave/4))

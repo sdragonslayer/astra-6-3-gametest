@@ -1,6 +1,6 @@
 function icePlan(x,y,power=1){
  const cells=[]
- let mid=Math.max(1,Math.min(58,Math.floor(x/8)))
+ let mid=Math.max(1,Math.min(columns-2,Math.floor(x/8)))
  let row=Math.min(25,Math.floor(y/8))
  while(row>=0&&blocks.has(key(mid,row)))row--
  while(row<25&&!blocks.has(key(mid,row+1)))row++
@@ -47,7 +47,7 @@ function cast(i,x,y,power=1){
 }
 function point(e){
  const r=canvas.getBoundingClientRect()
- return {x:(e.clientX-r.left)*480/r.width,y:Math.min(208,(e.clientY-r.top)*H/r.height-offset)}
+ return {x:Math.round(camera)+(e.clientX-r.left)*480/r.width,y:Math.min(208,(e.clientY-r.top)*H/r.height-offset)}
 }
 canvas.onpointerdown=e=>{
  if(e.button||stroke||dead)return
@@ -71,7 +71,7 @@ canvas.onpointerup=e=>{
 function target(){
  if(!stroke)return [selected,aim.x,aim.y]
  const a=stroke[0],b=stroke.at(-1)
- let l=480,r=0,t=300,u=-300
+ let l=worldWidth,r=0,t=300,u=-300
  for(let p of stroke){l=Math.min(l,p.x);r=Math.max(r,p.x);t=Math.min(t,p.y);u=Math.max(u,p.y)}
  let size=dist(r-l,u-t)
  const power=Math.min(1.8,.65+size/160)

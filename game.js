@@ -122,7 +122,9 @@ $('#sound').onclick=()=>{
 }
 let held=null
 let blocks,props,player,shots,particles,winds,mana,shake,stroke,selected=0
-const key=(x,y)=>y*60+x, tile=(x,y)=>blocks.get(key(Math.floor(x/8),Math.floor(y/8)))
+const columns=120, worldWidth=columns*8
+let camera=0
+const key=(x,y)=>y*columns+x, tile=(x,y)=>x>=0&&x<worldWidth&&blocks.get(key(Math.floor(x/8),Math.floor(y/8)))
 function add(x,y,type){
  blocks.set(key(x,y),{x:x*8,y:y*8,type,n:random()})
 }
@@ -141,12 +143,14 @@ function tower(x,w,h,roof){
 }
 $('#mode').onclick=()=>{combat=!combat;reset()}
 function reset(){
- held=null;keys.clear()
+ camera=0;aim=null;held=null;keys.clear()
  seed=44;blocks=new Map();shots=[];particles=[];winds=[];props=[]
  tower(2,9,11,true);tower(11,7,6,false);tower(41,7,5,false);tower(48,9,10,true)
  tower(0,3,5,false);tower(56,4,4,false)
+ tower(66,7,3,false);tower(74,7,8,true);tower(91,7,4,false)
+ tower(103,7,7,false);tower(110,9,12,true)
  player={x:240,y:65,vx:0,vy:0,w:5,h:18,face:1,jumps:1}
- for(let [x,y] of [[168,208],[184,208],[176,194],[301,208],[316,208],[350,152],[366,152],[111,144],[66,80]])
+ for(let [x,y] of [[168,208],[184,208],[176,194],[301,208],[316,208],[350,152],[366,152],[111,144],[66,80],[517,208],[688,208],[702,208],[695,194],[801,208]])
   props.push({x,y,w:7,h:14,vx:0,vy:0})
  mana=100;shake=0;stroke=null;select(0)
  player.hp=5;immune=dead=wave=waiting=0;active=false;enemies=[]
@@ -202,9 +206,9 @@ function removeBlock(k){
 }
 function collapse(){
  const seen=new Set()
- for(let x=0;x<60;x++)if(blocks.has(key(x,25)))seen.add(key(x,25))
- for(let k of seen)for(let i of [k-60,k+60,k-1,k+1]){
-  if(Math.abs(i%60-k%60)<=1&&blocks.has(i))seen.add(i)
+ for(let x=0;x<columns;x++)if(blocks.has(key(x,25)))seen.add(key(x,25))
+ for(let k of seen)for(let i of [k-columns,k+columns,k-1,k+1]){
+  if(Math.abs(i%columns-k%columns)<=1&&blocks.has(i))seen.add(i)
  }
  for(let k of blocks.keys())if(!seen.has(k))removeBlock(k)
 }
@@ -262,6 +266,11 @@ function step(dt){
   }else b.thrown=false
  }
  move(player,dt)
+ if(!stroke){
+  const before=Math.round(camera)
+  camera+=(Math.max(0,Math.min(worldWidth-W,player.x-W/2))-camera)*dt*7
+  if(aim)aim.x+=Math.round(camera)-before
+ }
  fight(dt)
  shots=shots.filter(s=>{
   s.x+=s.vx*dt;s.y+=s.vy*dt

@@ -84,9 +84,9 @@ function monster(m){
 }
 function draw(){
  c.drawImage(bg,0,0)
- c.save();c.translate(Math.round((Math.random()-.5)*shake),offset)
+ c.save();c.translate(Math.round((Math.random()-.5)*shake)-Math.round(camera),offset)
  for(let b of blocks.values())drawBlock(b)
- heraldry(52,80);heraldry(420,88)
+ heraldry(52,80);heraldry(420,88);heraldry(916,72)
  for(let body of props){
   const {x,y}=body
   if(body.burn){
@@ -136,7 +136,7 @@ function draw(){
  }
  for(let p of particles)box(p.x,p.y,p.life>.3?3:1,2,p.col)
  for(let i=0;i<47;i++){
-  let x=(i*83+time*5)%480,y=140+(i*29)%65+Math.sin(time*2+i)*5
+  let x=camera+(i*83+time*5)%480,y=140+(i*29)%65+Math.sin(time*2+i)*5
   box(x,y,1,1,'#ffce8299')
  }
  if((stroke||aim)&&!dead)preview()

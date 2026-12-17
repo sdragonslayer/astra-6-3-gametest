@@ -34,12 +34,12 @@ function move(b,dt){
    }else b.y=y+h+b.h
    b[v]=0
   }
-  resolve(-100,208,680,500)
-  for(let x=Math.max(0,Math.floor((b.x-b.w)/8));x<=Math.min(59,Math.floor((b.x+b.w)/8));x++)
+  resolve(-100,208,worldWidth+200,500)
+  for(let x=Math.max(0,Math.floor((b.x-b.w)/8));x<=Math.min(columns-1,Math.floor((b.x+b.w)/8));x++)
    for(let y=Math.floor((b.y-b.h)/8);y<=Math.floor(b.y/8);y++)
     if(blocks.has(key(x,y)))resolve(x*8,y*8,8,8)
   for(let other of props)if(other!==b)resolve(other.x-other.w,other.y-other.h,other.w*2,other.h)
-  b.x=Math.max(b.w,Math.min(480-b.w,b.x))
+  b.x=Math.max(b.w,Math.min(worldWidth-b.w,b.x))
   if(b.y<b.h-offset){b.y=b.h-offset;b.vy=Math.max(0,b.vy)}
  }
 }
