@@ -4,7 +4,7 @@ const chunks=[]
 const adjacent=[1,-1,64,-64,4096,-4096]
 function disposeChunk(b){
  if(held===b)held=null
- clear(b.o);b.o.dispose();b.o.material.dispose()
+ clear(b.o)
  chunks.splice(chunks.indexOf(b),1)
 }
 function resetPowers(){
@@ -126,7 +126,7 @@ function tornado(p,power=1){
  wind.scale.set(4.6*power,13,4.6*power);wind.frustumCulled=false
  o.add(wind)
  pulse(o.position,0x91bcff,3*power,.72,.13)
- tornados.push({o,v,life:8,pulse:0,power})
+ tornados.push({o,v,life:8*(1+.25*rank('storm')),pulse:0,power})
 }
 function updateTornados(dt){
  for(let i=tornados.length-1;i>=0;i--){
@@ -197,6 +197,10 @@ function blink(){
  if(!steps)return
  pulse(pos,0x72defe,1.7,.38);pulse(end,0xa089fe,1.8,.36)
  mana-=12;started=true
+ if(rank('step'))for(const m of mobs){
+  const u=clamp(m.o.position.clone().sub(pos).dot(direction),0,steps*.25)
+  if(m.o.position.distanceTo(pos.clone().addScaledVector(direction,u).add(new V(0,.9,0)))<1.9)hit(m,rank('step'))
+ }
  for(let i=0;i<=steps;i+=2){
   const p=pos.clone().lerp(end,i/steps)
   p.y+=.7;fragments(p,0x80e4ff,2)

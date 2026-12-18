@@ -10,8 +10,12 @@ try{
  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8')
  const test=`<script>
  try{
- function tick(n){for(let i=0;i<n;i++)update(1/90);follow();hud();renderer.render(scene,camera)}
- tick(120)
+ function tick(n,render=false){
+  for(let i=0;i<n&&!paused();i++)update(1/90)
+  follow();hud()
+  if(render)renderer.render(scene,camera)
+ }
+ tick(120,true)
 function assert(ok,msg){if(!ok)throw Error(msg)}
 assert(pos.y===0&&jumps===2,'land')
 keys.add('KeyW');tick(45);keys.clear()
@@ -64,7 +68,7 @@ tick(30);assert(debris[0].o.position.equals(hold),'frozen')
 arrange();assert(debris.filter(b=>b.arranged).length>50,'arrange')
 const saved=debris[0].o.position.clone()
 toggleTime();tick(5);assert(!debris[0].o.position.equals(saved),'release')
-reset();tick(120);spell(5,new V(-11,0,-8),1);tick(60)
+reset();tick(120);spell(5,new V(-11,0,-8),1);tick(60,true)
 assert(renderer.info.render.calls<100,'debris batching')
 toggleTime()
 spell(0,new V(8,0,-5),1)
@@ -74,7 +78,7 @@ assert(localStorage.getItem(slot),'save')
 reset();$('#load').click()
 assert(tiles.size===count&&frozen&&debris.length===objects&&attacks.length&&tornados.length,'restore')
 assert(mode&&mobs.length===4,'survival restored')
-tick(5);toggleTime();tick(30)
+tick(5);toggleTime();tick(30,true)
 assert(ctx.getError()===0,'render after restore')
 mode=false;reset();tick(120)
 blink();assert(pos.z===3&&mana===88,'blink')
@@ -95,7 +99,7 @@ reset();tick(120)
 for(let i=0;i<240;i++)fragments(new V(0,3,0),0xbb88ff,1,true)
 arrange();tick(8)
 assert(debris.filter(b=>b.arranged).length===240&&rubble.count===240,'large volley')
-toggleTime();tick(10)
+toggleTime();tick(10,true)
 assert(ctx.getError()===0,'volley render')
 mode=false;reset();tick(120)
 assert(!at(64,-1,0)&&!at(0,-1,64),'coordinate bounds')
@@ -146,6 +150,66 @@ tick(320);assert(!fires.size&&at(5,0,0)?.type==='wood','extinguish')
 ignite(at(5,0,0));tick(350)
 assert(!at(5,0,0),'wood burns away')
 reset();tick(120)
+
+mode=true;reset();tick(120)
+assert(!started&&hp===5&&mobs.some(m=>m.kind==='imp')&&mobs.some(m=>m.kind==='bat'),'quiet mixed first wave')
+empty(mobs)
+const rover=makeSlime(0)
+placeCreature(rover,0,3)
+spell(1,new V(0,0,6),1)
+started=true
+tick(190)
+assert(rover.chill>0&&rover.o.position.z===3,'freeze enemy')
+let flank=0
+for(let i=0;i<302;i++){
+ update(1/90);flank=Math.max(flank,Math.abs(rover.o.position.x))
+ assert(rover.o.position.y<1.25,'no teleport onto wall')
+}
+assert(flank>2.45&&rover.o.position.z>7,'find route around ice')
+reset();tick(120)
+spell(1,new V(0,0,8),1)
+launchEmber(new V(0,.8,4),new V(0,.8,11))
+tick(40)
+assert(!embersInFlight.length&&hp===5&&!at(0,0,8),'ice intercepts projectile')
+const imp=mobs.find(m=>m.kind==='imp')
+startStrike(imp)
+launchEmber(new V(0,.8,10),new V(0,.8,11))
+toggleTime();tick(12)
+restore(JSON.parse(JSON.stringify(snapshot())))
+assert(embersInFlight.length===1&&mobs.some(m=>m.kind==='imp'&&m.charge>0),'saved attack')
+toggleTime();tick(8)
+assert(hp===4&&immune>0,'hit by ember')
+reset();tick(120);empty(mobs);wave=4;spawn()
+const boss=mobs[0]
+assert(boss.boss&&boss.kind==='golem'&&boss.hp>=14,'warden')
+placeCreature(boss,0,8);boss.timer=0;started=true
+tick(45,true)
+assert(boss.charge>0&&hp===5,'smash warning')
+tick(80)
+assert(hp===4&&!at(0,-1,8),'warden crater')
+reset();tick(120)
+
+
+const clearWave=()=>{for(const m of mobs)hit(m,99);tick(129)}
+started=true;hp=3
+clearWave()
+assert($('#reward').open&&run.score===500&&run.kills===4&&wave===1,'relic choice')
+$('#relics [data-relic="pearl"]').click()
+assert(!paused()&&rank('pearl')===1&&wave===2&&hp===4&&mobs.length===5,'next wave')
+mana=0;tick(90)
+assert(Math.abs(mana-17)<.1,'relic perk')
+restore(JSON.parse(JSON.stringify(snapshot())))
+assert(run.kills===4&&rank('pearl')===1&&wave===2,'save perks')
+run.blocks=1;immune=0;wound(new V(1,0,2))
+assert(hp===4&&!run.blocks,'ward consumed')
+immune=0;hp=1;wound(new V(1,0,2))
+assert($('#defeat').open&&!hp,'defeat')
+onkeydown({code:'KeyR'})
+assert(hp===5&&wave===1&&run.score===0&&run.best>=500&&!paused(),'retry')
+toggleTime();mana=.2;tick(5);assert(!frozen,'survival freeze costs mana')
+mode=false;reset();tick(120,true)
+assert(!!ctx&&!ctx.getError(),'final frame')
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`
@@ -153,7 +217,7 @@ reset();tick(120)
  const output=execFileSync(process.argv[2]||'chromium',[
   '--headless','--window-size=1200,675','--enable-unsafe-swiftshader','--use-angle=swiftshader',
   '--user-data-dir='+path.join(dir,'profile'),'--dump-dom',pathToFileURL(page).href
- ],{cwd:dir,encoding:'utf8',timeout:60000})
+ ],{cwd:dir,encoding:'utf8',timeout:100000})
  const result=output.match(/<title>([\s\S]*?)<\/title>/)?.[1]
  if(result!=='PASS')throw Error(result||'Missing test result')
  console.log('3D smoke tests passed')

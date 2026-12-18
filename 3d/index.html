@@ -36,6 +36,12 @@ dialog button{display:block;margin:auto}
 .tools.right{left:auto;right:2%}
 .tools button{font:600 13px system-ui;padding:8px 13px}
 @media(max-width:520px){.tools button{padding:6px;font-size:11px}header nav,.tools{gap:4px}}
+#reward,#defeat{text-align:center;max-width:min(94vw,700px)}
+#relics{display:flex;gap:12px}
+#relics button{flex:1;align-self:stretch;padding:15px 10px;font:14px/1.5 system-ui}
+#relics span{display:block;color:var(--gem);font-size:36px}
+#relics small{margin:4px auto}
+[hidden]{display:none!important}
 </style>
 <canvas id="view"></canvas><canvas id="ink"></canvas>
 <header><div class="panel"><span id="hp"></span><span id="mana"></span><div id="meter"><div id="fill"></div></div></div>
@@ -58,6 +64,18 @@ dialog button{display:block;margin:auto}
 <p>Draw two loops for a moving tornado.<br>T freezes time. B arranges loose rubble for a volley. T releases it.</p>
 <p>Ice bridges water and puts out fires. Bolt electrifies connected pools.</p>
 <p>Save replaces one slot in this browser. Load restores it.</p><button>Resume</button></dialog>
+<dialog id="reward" aria-labelledby="gift">
+ <div id="cleared"></div><h2 id="gift">Choose a relic</h2>
+ <div id="tally"></div><div id="relics"></div>
+ <p>Next wave · Recover one heart and refill mana</p>
+ <button id="continue" hidden>Heal and continue</button>
+</dialog>
+<dialog id="defeat" aria-labelledby="fallen">
+ <div id="finalWave"></div><h2 id="fallen">The keep has fallen</h2>
+ <p id="finalScore"></p>
+ <button id="retry">Try again · R</button>
+ <button id="leave">Sandbox</button>
+</dialog>
 <script src="vendor/build/three.min.js"></script>
 <script src="scenery.js"></script>
 <script src="lighting.js"></script>
@@ -66,6 +84,9 @@ dialog button{display:block;margin:auto}
 <script src="physics.js"></script>
 <script src="powers.js"></script>
 <script src="materials.js"></script>
+<script src="creatures.js"></script>
+<script src="relics.js"></script>
+<script src="survival.js"></script>
 <script src="world.js"></script>
 <script src="game.js"></script>
 </html>

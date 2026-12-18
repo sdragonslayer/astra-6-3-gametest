@@ -1,17 +1,9 @@
 'use strict'
 function createVortex(p,power){
   const o=group();o.position.copy(p);o.position.y+=1.3
-  storms.push({o,life:2.2,r:6*power})
+  storms.push({o,life:2.2*(1+.25*rank('storm')),r:6*power})
 
 }
-function makeSlime(a){
-  const o=group();o.position.set(6*Math.cos(a),.5,6*Math.sin(a))
-  mesh(o,ball,0x72bc46,0,0,0,1.42,1.2,1.42)
-  for(const s of [-1,1])mesh(o,cube,0x221737,s*.22,.1,.55,.13,.24,.1)
-  mobs.push({o,hp:2,phase:a,cool:0})
- return mobs.at(-1)
-}
-
 const $=s=>document.querySelector(s), T=THREE, V=T.Vector3, view=$('#view'),ink=$('#ink'),pen=ink.getContext('2d')
 const ctx=view.getContext('webgl2',{antialias:true})||view.getContext('webgl',{antialias:true})
 if(!ctx){
@@ -173,20 +165,13 @@ function clear(o){
 }
 function empty(arr){for(const a of arr)if(a.o.parent)clear(a.o);arr.length=0}
 function reset(){
- resetPowers();resetMaterials();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
+ resetRun();resetPowers();resetMaterials();resetSurvival();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
  started=false;stroke=orbit=rune=held=null;select(0)
  $('#message').textContent=''
  if(mode)spawn()
-}
-function spawn(){
- wave++
- for(let i=0;i<Math.min(3+wave,11);i++){
-  const a=i*2.4
-  makeSlime(a)
- }
 }
 function walk(dt){
  const dir=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW'))
@@ -289,16 +274,25 @@ function breakArea(p,r){
  for(const b of tiles.values())if((b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2<r*r)breakTile(b)
  collapse()
 }
-function hit(m){
+function hit(m,damage=1){
  if(m.hp<=0)return
- fragments(m.o.position,0x94ff59,7)
- if(--m.hp<=0){clear(m.o);mana=Math.min(100,mana+6)}
+ const color=bestiary[m.kind].color
+ fragments(m.o.position,color,7);m.flash=.13
+ m.hp=Math.max(0,m.hp-damage-(m.chill>0?rank('rime'):0))
+ if(!m.hp){
+  if(mode){
+   run.kills++
+   record(m.boss?1000:m.kind==='golem'?250:100)
+  }
+  pulse(m.o.position,color,m.boss?4:1.3,.46)
+  clear(m.o);mana=Math.min(100,mana+6)
+ }
 }
 function burst(p,r,kind){
  pulse(p,kind?0xff9540:0xffc46a,r*1.35,.6,r*.067)
  if(kind)heatImpact(p,r,kind==='meteor')
  else breakArea(p,r)
- for(const m of mobs)if(m.o.position.distanceTo(p)<r+1)hit(m)
+ for(const m of mobs)if(m.o.position.distanceTo(p)<r+1)hit(m,kind?1+rank('forge'):1)
  for(const b of debris){
   const d=b.o.position.clone().sub(p)
   if(d.length()<r+1)b.v.add(d.normalize().multiplyScalar(9))
@@ -342,10 +336,10 @@ function spell(i,p,power){
     hit(m);m.cool=1.7;path.push(p.clone())
    }else pool.push(m)
   }
-  while(pool.length&&path.length<6){
+  while(pool.length&&path.length<6+2*rank('echo')){
    const last=path.at(-1),distance=m=>last.distanceTo(m.o.position)
    pool.sort((a,b)=>distance(a)-distance(b))
-   if(distance(pool[0])>7*power)break
+   if(distance(pool[0])>(7+2*rank('echo'))*power)break
    const m=pool.shift();hit(m);path.push(m.o.position.clone())
   }
   flashChain(path)
@@ -355,7 +349,10 @@ function spell(i,p,power){
 function update(dt){
  clock+=dt;updateEffects(dt)
  if(!frozen)immune-=dt
- mana=Math.min(100,mana+dt*13)
+ if(frozen&&mode){
+  mana=Math.max(0,mana-dt*7)
+  if(mana===0)toggleTime()
+ }else mana=Math.min(100,mana+dt*(13+4*rank('pearl')))
  walk(dt);steerHeld(dt)
  if(frozen)return
  updateTornados(dt);advanceChunks(dt);tickMaterials(dt)
@@ -363,7 +360,7 @@ function update(dt){
   const p=a.o.position,d=a.p.clone().sub(p)
   p.addScaledVector(d.normalize(),Math.min(a.speed*dt,p.distanceTo(a.p)))
   a.o.rotation.x+=dt*6
-  if(p.distanceTo(a.p)<.08||at(p.x,p.y,p.z)||mobs.some(m=>m.o.position.distanceTo(p)<.69)){
+  if(p.distanceTo(a.p)<.08||at(p.x,p.y,p.z)||mobs.some(m=>m.hp>0&&m.o.position.distanceTo(p)<bestiary[m.kind].radius*m.o.scale.y)){
    burst(p,a.r,a.speed===26?'meteor':'fire');a.done=true;clear(a.o)
   }else if(random()<.65)fragments(p,0xffb538)
  }
@@ -410,20 +407,7 @@ function update(dt){
   for(const b of tiles.values())if(impacts.some(p=>(b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2<1.4))breakTile(b)
   collapse()
  }
- for(let i=mobs.length-1;i>=0;i--){
-  const m=mobs[i],p=m.o.position,d=pos.clone().sub(p)
-  if(!m.hp){mobs.splice(i,1);continue}
-  m.cool-=dt;m.o.lookAt(pos.x,p.y,pos.z)
-  if(m.chill>0){m.chill-=dt;continue}
-  const jump=Math.max(0,Math.sin(clock*4+m.phase))
-  if(started&&jump>0)p.addScaledVector(d.setY(0).normalize(),dt*(4+wave*.25))
-  p.y=floorY(p.x,p.z)+.5+jump
-  if(started&&p.distanceTo(pos)<1.3&&immune<=0){
-   hp--;immune=1.4;velocity.y=6
-   if(!hp){$('#message').textContent='Fallen · Press R to restart';keys.clear()}
-  }
- }
- if(mode&&!mobs.length&&(delay+=dt)>2){delay=0;hp=Math.min(5,hp+1);spawn()}
+ tickSurvival(dt)
 }
 function select(i){
  selected=i;buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
@@ -471,7 +455,9 @@ $('#reset').onclick=reset
 $('#help').onclick=()=>{keys.clear();stroke=orbit=null;dialog.showModal()}
 $('dialog button').onclick=()=>dialog.close()
 window.onkeydown=e=>{
- if(dialog.open||e.repeat)return
+ if(e.repeat)return
+ if($('#defeat').open&&e.code==='KeyR')return reset()
+ if(paused())return
  if(e.code==='Space')e.preventDefault()
  if(e.code==='KeyR')return reset()
  if(e.code==='KeyH'||e.code==='Escape')return $('#help').click()
@@ -515,14 +501,14 @@ marker.rotation.x=Math.PI/2
 function hud(){
  animateCloth();drawDebris();drawMaterials();sky.material.uniforms.time.value=materialTime
  const track=lightingPass()
- renderPulses(track);finishLighting();finishEffects()
+ renderPulses(track);drawCombat();finishLighting();finishEffects()
  const [i,x,y,p]=gesture(),price=cost(i,p)
  marker.visible=!held&&!orbit&&hp>0
  marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)
  marker.quaternion.setFromUnitVectors(new V(0,0,1),aimNormal)
  marker.scale.setScalar([2.35,2,3.4,1.5,4,2.1][i]*p)
  marker.material.color.setHex(mana<price?0xff1234:colors[i])
- pen.clearRect(0,0,ink.width,ink.height)
+ pen.clearRect(0,0,ink.width,ink.height);showThreats()
  pen.lineWidth=2;pen.strokeStyle=mana<price?'#ff4359':'#fff6c4';pen.shadowColor='#3b1b56';pen.shadowBlur=5
  if(stroke){pen.beginPath();for(const v of stroke)pen.lineTo(v.x,v.y);pen.stroke()}
  if(!orbit){pen.beginPath();pen.arc(x,y,6,0,TAU);pen.stroke()}
@@ -530,27 +516,27 @@ function hud(){
  $('#time').classList.toggle('active',frozen)
  $('#fly').textContent=flying?'G · Land':'G · Fly'
  $('#time').textContent=frozen?'T · Resume':'T · Freeze'
- $('#hp').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp)
+ $('#hp').textContent='♥'.repeat(hp)+'♡'.repeat(maxHearts()-hp)
  $('#mana').textContent=Math.floor(mana)+' MP'
  $('#fill').style.width=mana+'%'
- $('#status').textContent=mode?'WAVE '+wave+' · '+mobs.length+' LEFT':'SANDBOX'
+ $('#status').textContent=mode?'WAVE '+wave+' · '+mobs.length+' LEFT · '+run.score+' PTS':'SANDBOX'
  if(frozen)$('#status').textContent='TIME FROZEN · T RESUME'
  if(flying)$('#status').textContent+=' · FLIGHT'
  $('#hint').textContent=held?'E throw · Scroll reach · Q rotate · X drop':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':frozen?'B arrange rubble · E queue throw · T release':flying?'Space up · Shift down · Right-drag orbit · E grab':'WASD move · Right-drag orbit · Draw or click · E grab · F fuse'
 }
 initLighting()
 initEffects()
-bindWorld()
-$('#fly').onclick=()=>{if(hp&&!dialog.open){flying=!flying;velocity.y=flying?4:0}}
+bindWorld();bindSurvival()
+$('#fly').onclick=()=>{if(hp&&!dialog.open){started=true;flying=!flying;velocity.y=flying?4:0}}
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
 mouse.set(innerWidth*.5,innerHeight*.47)
 reset()
 let last=performance.now(),sampleStart=last,frames=0
 function frame(ms){
  const delta=Math.max(0,Math.min(.08,(ms-last)/1000));last=ms
- if(!dialog.open){
+ if(!paused()){
   let left=delta*(stroke?.28:1)
-  while(left>0&&hp){const dt=Math.min(left,1/90);update(dt);left-=dt}
+  while(left>0&&hp&&!paused()){const dt=Math.min(left,1/90);update(dt);left-=dt}
   follow();hud();renderer.render(scene,camera)
   frames++
   if(ms-sampleStart>=600){
