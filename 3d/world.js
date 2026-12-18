@@ -24,7 +24,7 @@ function snapshot(){
   fires:[...fires],charges:[...chargedPools],materialTime,
   tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
   wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
-  mode,wave,started,delay,clock,frozen,run:saveRun(),
+  arena,mode,wave,started,delay,clock,frozen,run:saveRun(),
   mobs:mobs.map(saveCreature),
   shots:embersInFlight.map(e=>[e.p.toArray(),e.v.toArray(),e.life,e.reflected]),
   debris:debris.filter(b=>b.solid).map(b=>({...packBody(b),color:b.color,life:b.life,arranged:b.arranged})),
@@ -36,6 +36,7 @@ function snapshot(){
 }
 function restore(data){
  if(!data||!Array.isArray(data.tiles)||!data.wizard)throw Error('No saved world')
+ arena=arenas[data.arena]?data.arena:0
  mode=false;reset()
  restoreRun(data.run)
  mode=data.mode;wave=data.wave;started=data.started;delay=data.delay;clock=data.clock
@@ -89,14 +90,14 @@ function bindWorld(){
  $('#save').onclick=()=>{
   if(!hp)return
   try{
-   localStorage.setItem(slot,JSON.stringify(snapshot()))
-   notifyWorld('World saved in this browser')
+   localStorage.setItem(slotKey(),JSON.stringify(snapshot()))
+   notifyWorld('World saved · Slot '+(saveIndex+1))
   }catch{notifyWorld('Save failed · Check browser storage')}
  }
  $('#load').onclick=()=>{
   try{
-   const data=localStorage.getItem(slot)
-   if(!data)return notifyWorld('No saved world yet')
+   const data=localStorage.getItem(slotKey())
+   if(!data)return notifyWorld('Slot '+(saveIndex+1)+' is empty')
    restore(JSON.parse(data))
    notifyWorld('World restored')
   }catch{notifyWorld('Could not load this save')}

@@ -85,5 +85,5 @@ function bindSurvival(){
  $('#continue').onclick=()=>takeRelic(null)
 }
 function paused(){
- return dialog.open||$('#reward').open||$('#defeat').open
+ return dialog.open||$('#atlas').open||$('#reward').open||$('#defeat').open
 }

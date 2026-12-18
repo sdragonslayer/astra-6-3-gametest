@@ -220,3 +220,21 @@ input[type="checkbox"]{accent-color:#efc986;width:15px;height:15px}
  .spell strong{font-size:11px}
  .spell .price{display:none}
 }
+
+#maps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 22px}
+#maps button{display:flex;flex-direction:column;gap:7px;padding:18px 10px}
+#maps button.active,#slots button.active{background:linear-gradient(120deg,#523464,#271c38);border-color:var(--gold)}
+#maps strong{font:600 17px var(--serif)}
+#maps button:nth-child(1){color:#ffcc80}
+#maps button:nth-child(2){color:#83f6f6}
+#maps button:nth-child(3){color:#c7a4fe}
+#maps span{color:#ddd4ef;font-size:12px;font-weight:400}
+#slots{display:flex;gap:8px;flex-direction:column;margin-bottom:12px}
+#slots button{padding:7px 12px;justify-content:flex-start}
+@media(max-width:560px){
+ #maps{grid-template-columns:1fr;gap:6px}
+ #maps button{padding:7px;display:grid;grid-template-columns:1fr 4fr 5fr}
+ #maps strong{font-size:15px}
+ .tools.right{gap:3px}
+ .tools.right button{padding:4px;font-size:10px}
+}

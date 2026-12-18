@@ -294,6 +294,31 @@ tick(38)
 assert(victim.air&&victim.o.position.y>1.1,'cyclone carries creature')
 reset();tick(120)
 
+
+$('#map').click()
+assert($('#atlas').open&&paused(),'atlas')
+$('#slots').children[1].click()
+$('#maps').children[1].click()
+tick(120,true)
+assert(arena===1&&water.size>100&&poolAt(-3,-2)===poolAt(3,-2),'river')
+const crossingCount=tiles.size
+collapse();assert(tiles.size===crossingCount&&!chunks.length,'supported crossing')
+$('#save').click();assert(localStorage.getItem(slotKey(1)),'separate slot')
+assert(!JSON.parse(localStorage.getItem(slot)).arena,'original save retained')
+for(const side of [-1,1])for(let y=0;y<9;y++)for(let z=-3;z<=-1;z++){
+ const b=at(5*side,y,z)
+ if(b)breakTile(b)
+}
+collapse()
+assert(chunks.some(c=>c.blocks.length>=45),'bridge falls after cutting its supports')
+$('#map').click();$('#maps').children[2].click()
+assert(arena===2&&tiles.size<crossingCount,'open courtyard')
+$('#load').click()
+assert(arena===1&&tiles.size===crossingCount&&blueprint.size===crossingCount,'load arena and repair map')
+pos.set(12,0,8);keys.add('KeyW');tick(122);keys.clear()
+assert(pos.y===5&&pos.z<0,'walk into tower')
+saveIndex=0;arena=0;reset();tick(120)
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`

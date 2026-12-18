@@ -130,6 +130,7 @@ function tower(x,z,h,roof){
 }
 function build(){
  tiles.clear();seed=462
+ springs[0][0]=-12;springs[1][0]=12
  for(let x=-22;x<=22;x++)for(let z=-22;z<=22;z++){
   const road=Math.abs(x)<4||Math.abs(z)<4||Math.hypot(x,z)<8
   const colors=road?[0x988097,0x88788f,0xa28b99,0x897487]:[0x527559,0x5c8060,0x638656,0x557458]
@@ -139,6 +140,13 @@ function build(){
    if((x+z)%2===0)put(x,3,z,0xa8939e)
   }
  }
+ if(arena===0)buildKeep()
+ if(arena===1)buildCrossing()
+ applyAtmosphere()
+ for(const b of tiles.values())blueprint.set(b.id,b)
+ rebuild()
+}
+function buildKeep(){
  for(const s of [-1,1]){
   tower(11*s,-11,7,true);tower(16*s,7,6,false)
   for(let x=4;x<=9;x++)for(let y=0;y<5;y++)put(x*s,y,-10,stone())
@@ -152,8 +160,6 @@ function build(){
  }
  addLandmarks()
  carvePools()
- for(const b of tiles.values())blueprint.set(b.id,b)
- rebuild()
 }
 mesh(scene,cube,0x403445,0,-1.56,0,46,1,46)
 
@@ -193,7 +199,7 @@ function walk(dt){
    // Step onto rubble while walking, never through a wall or a ceiling.
    const step=at(pos.x+(axis==='x'?.29*Math.sign(velocity.x):0),pos.y+.01,pos.z+(axis==='z'?.29*Math.sign(velocity.z):0))
    const top=step?.y+1
-   if(!flying&&step?.type==='rubble'&&velocity.y<=0&&velocity.y>=-1&&top-pos.y<=1.001&&!blocked(pos.x,top,pos.z)){
+   if(!flying&&(step?.type==='rubble'||step?.type==='stairs')&&velocity.y<=0&&velocity.y>=-1&&top-pos.y<=1.001&&!blocked(pos.x,top,pos.z)){
     pos.y=top;velocity.y=0;jumps=2
    }else{pos[axis]=old;velocity[axis]=0}
   }
@@ -518,7 +524,7 @@ function hud(){
 }
 initLighting()
 initEffects();initWards();initPreview()
-bindWorld();bindSurvival();bindPreferences()
+bindWorld();bindSurvival();bindPreferences();bindAtlas()
 $('#fly').onclick=()=>{if(hp&&!dialog.open){started=true;flying=!flying;velocity.y=flying?4:0}}
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
 mouse.set(innerWidth*.5,innerHeight*.47)

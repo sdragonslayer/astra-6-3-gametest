@@ -47,7 +47,7 @@ function textIfChanged(node,text){
 }
 function setModeLabel(){
  $('#mode').innerHTML=symbol(mode?'keep':'swords')+(mode?'Sandbox':'Survival')
- $('#modeGuide').textContent=mode?'Dodge orange warnings. Each cleared wave grants a relic. Frozen time drains 7 mana per second.':'Freeze water, electrify pools or ignite wood. One browser save.'
+ $('#modeGuide').textContent=mode?'Dodge orange warnings. Each cleared wave grants a relic. Frozen time drains 7 mana per second.':'Freeze water, electrify pools or ignite wood. Choose a save slot in Maps.'
 }
 function changeQuality(){
  const quality=preferences.quality

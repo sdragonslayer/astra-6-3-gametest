@@ -32,6 +32,7 @@
  <button id="time"><kbd>T</kbd><span data-icon="time"></span><span>Freeze</span></button>
 </nav>
 <nav class="tools right" aria-label="Browser save">
+ <button id="map" title="Arenas and save slots"><span data-icon="keep"></span> Maps</button>
  <button id="save" title="Save the current world in this browser"><span data-icon="save"></span> Save</button>
  <button id="load" title="Restore your saved world"><span data-icon="load"></span> Load</button>
 </nav>
@@ -74,6 +75,17 @@
  </div>
  <div class="bottom"><span>H Guide &nbsp; · &nbsp; P Stats &nbsp; · &nbsp; M Mute</span><button class="primary" autofocus id="resume">Resume</button></div>
 </dialog>
+<dialog id="atlas" aria-labelledby="atlasTitle">
+ <div class="eyebrow">Moonfall Keep</div><h2 id="atlasTitle">Choose an arena</h2>
+ <p>Changing arenas starts a new game. Your saves stay in this browser.</p>
+ <div id="maps"></div>
+ <section>
+  <h3>Save slot</h3>
+  <div id="slots"></div>
+  <p>Save replaces the selected slot. Load returns to it.</p>
+ </section>
+ <button id="closeAtlas" class="primary" autofocus>Resume</button>
+</dialog>
 <dialog id="reward" aria-labelledby="gift">
  <div id="cleared"></div><h2 id="gift">Choose a relic</h2>
  <div id="tally"></div><div id="relics"></div>
@@ -90,6 +102,7 @@
 <script src="icons.js"></script>
 <script src="interface.js"></script>
 <script src="audio.js"></script>
+<script src="arenas.js"></script>
 <script src="scenery.js"></script>
 <script src="lighting.js"></script>
 <script src="effects.js"></script>

@@ -65,7 +65,7 @@ function spawn(){
  wave++
  planRoutes()
  const roster=['slime','bat','imp','slime','imp','bat','golem','slime','bat','imp','golem','bat']
- const opening=[[-2,3],[3,2],[1,-4],[-4,-2]]
+ const opening=arena===1?[[-2,3],[3,3],[1,-8],[-4,-7]]:[[-2,3],[3,2],[1,-4],[-4,-2]]
  const count=Math.min(3+wave,12)
  for(let i=0;i<count;i++){
   const boss=wave%5===0&&i===0

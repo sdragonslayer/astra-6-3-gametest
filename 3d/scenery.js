@@ -145,11 +145,12 @@ function surface(b){
 function skyDome(){
  return new T.Mesh(new T.SphereGeometry(135,36,24),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{time:{value:0}},
+  uniforms:{time:{value:0},boreal:{value:0}},
   vertexShader:`varying vec3 v;
    void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 v;
     uniform float time;
+    uniform float boreal;
     float hash(vec2 p){
       vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
       a+=dot(a,a.yzx+33.33);
@@ -167,7 +168,18 @@ function skyDome(){
       vec3 c=mix(horizon,vec3(.73,.30,.54),smoothstep(-.02,.155,h));
       c=mix(c,vec3(.235,.15,.474),smoothstep(.04,.31,h));
       c=mix(c,vec3(.039,.053,.21),smoothstep(.22,.7,h));
-      vec3 moon=normalize(vec3(.153,.183,-1.));
+      if(boreal>.5){
+        float lon=atan(n.z,n.x);
+        c=mix(vec3(.93,.47,.48),vec3(.07,.22,.42),smoothstep(-.06,.21,h));
+        c=mix(c,vec3(.02,.035,.17),smoothstep(.15,.46,h));
+        float phase=lon*5.-time*.073;
+        float band=h-.16-.058*sin(phase)-.042*cos(phase*2.14);
+        float folds=.5+.5*sin(phase*2.+sin(phase*4.)*1.8+time*.19);
+        float aurora=exp(-abs(band)*9.)*smoothstep(-.04,.019,band);
+        float strands=noise(vec2(lon*106.,time*.19));
+        c+=mix(vec3(.34,.18,.61),vec3(.04,.84,.56),folds)*aurora*(.43+.72*strands);
+      }
+      vec3 moon=normalize(mix(vec3(.153,.183,-1.),vec3(-.24,.204,-1.),boreal));
       float d=distance(n,moon);
       float glow=exp(-d*10.);
       c+=vec3(.49,.25,.07)*glow;
@@ -271,7 +283,7 @@ function baseShading(b,color){
   }
  }
  if(b.type==='cloth')color.setHex(0xb4204d)
- if(b.type==='roof')color.setHex(b.y%2?0x532667:0x40215b)
+ if(b.type==='roof')color.setHex(arena===1?b.y%2?0x1a7375:0x294966:b.y%2?0x532667:0x40215b)
  if(b.type==='lantern')color.setHex(0xffb85b)
  if(at(x,y+1,z)&&b.type!=='cloth')color.multiplyScalar(.85)
 }
@@ -348,6 +360,10 @@ function decorate(b){
   }
   instance(details,0xd69e4f,x,y+1.12,z,.65,.22,.65)
   instance(lights,0xffc24a,x,y+1.37,z,.36,.49,.36)
+ }
+ if(arena===1&&type==='timber'&&y===4&&z===-1&&Math.abs(x)<=9){
+  for(let j=0;j<=7;j++)instance(details,0x5e3031,x+j*.133-.46,y+.5+(j*.12-.42)*(x%2?1:-1),z+.515,.18,.16,.08)
+  if(x%2!==0)instance(details,0x60303a,x,y+1.63,z,1,.11,.13)
  }
  if(type==='timber'){
   for(const h of [.14,.86])instance(details,0x3a2545,x,y+h,z,1.045,.1,1.045)
