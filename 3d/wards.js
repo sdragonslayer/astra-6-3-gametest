@@ -75,7 +75,7 @@ function protect(dt){
   b.thrown=true;b.spin=2
  }
  for(const m of mobs){
-  if(!m.hp||m.stun>0)continue
+  if(!m.hp||m.stun>0||m===held||m.air)continue
   const p=m.o.position,dir=p.clone().sub(pos);dir.y-=1
   if(dir.length()>ward.radius+bestiary[m.kind].radius*.25)continue
   ward.flash=.22;cue('shield')

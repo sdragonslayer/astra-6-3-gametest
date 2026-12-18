@@ -231,6 +231,8 @@ function tickSurvival(dt){
   const m=mobs[i],p=m.o.position
   if(!m.hp){mobs.splice(i,1);continue}
   m.cool-=dt;m.flash-=dt;m.stun-=dt
+  if(m===held)continue
+  if(m.air){moveFlyingCreature(m,dt);continue}
   if(m.push){
    if(m.kind==='bat'){
     const next=p.clone().addScaledVector(m.push,dt)
@@ -334,7 +336,7 @@ function showThreats(){
  pen.restore()
 }
 function saveCreature(m){
- return {...packBody(m),kind:m.kind,boss:m.boss,hp:m.hp,maxHp:m.maxHp,phase:m.phase,
+ return {...packBody(m),air:m.air&&{v:m.air.v.toArray(),thrown:m.air.thrown},kind:m.kind,boss:m.boss,hp:m.hp,maxHp:m.maxHp,phase:m.phase,
   cool:m.cool,chill:m.chill,stun:m.stun,timer:m.timer,charge:m.charge,dash:m.dash,base:m.base,hop:m.hop,lock:m.lock.toArray(),push:m.push?.toArray()}
 }
 function restoreCreature(data){
@@ -343,5 +345,7 @@ function restoreCreature(data){
  for(const k of ['hp','maxHp','cool','chill','stun','timer','charge','dash','base','hop'])m[k]=data[k]??m[k]
  if(data.lock)m.lock.fromArray(data.lock)
  if(data.push)m.push=new V().fromArray(data.push)
+ if(data.air)carry(m,new V().fromArray(data.air.v),data.air.thrown)
+ if(held===m)m.clearance=bestiary[m.kind].center*m.o.scale.y
  pose(m)
 }

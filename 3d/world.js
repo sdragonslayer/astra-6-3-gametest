@@ -28,9 +28,9 @@ function snapshot(){
   mobs:mobs.map(saveCreature),
   shots:embersInFlight.map(e=>[e.p.toArray(),e.v.toArray(),e.life,e.reflected]),
   debris:debris.filter(b=>b.solid).map(b=>({...packBody(b),color:b.color,life:b.life,arranged:b.arranged})),
-  chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks})),
-  tornados:tornados.map(s=>({...packBody(s),power:s.power,life:s.life,pulse:s.pulse})),
-  storms:storms.filter(s=>s.r).map(s=>({...packBody(s),life:s.life,r:s.r})),
+  chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks,tilt:b.tilt})),
+  tornados:tornados.map(s=>({...packBody(s),power:s.power,life:s.life,pulse:s.pulse,element:s.element,nextArc:s.nextArc})),
+  storms:storms.filter(s=>s.r).map(s=>({...packBody(s),life:s.life,r:s.r,element:s.element,nextArc:s.nextArc})),
   attacks:attacks.map(a=>({...packBody(a),r:a.r,speed:a.speed,p:a.p.toArray()}))
  }
 }
@@ -60,15 +60,16 @@ function restore(data){
   const body=unpackBody(debris.at(-1),b)
   body.life=b.life;body.arranged=b.arranged
  }
- for(const b of data.chunks)unpackBody(createChunk(b.blocks,new V()),b)
+ for(const b of data.chunks)unpackBody(createChunk(b.blocks,new V()),b).tilt=b.tilt||0
  for(const s of data.tornados){
-  tornado(new V(),s.power)
+  tornado(new V(),s.power,s.element)
   const body=unpackBody(tornados.at(-1),s)
-  body.life=s.life;body.pulse=s.pulse
+  body.life=s.life;body.pulse=s.pulse;body.nextArc=s.nextArc
  }
  for(const s of data.storms){
-  createVortex(new V(),s.r/6)
-  unpackBody(storms.at(-1),s).life=s.life
+  createVortex(new V(),s.r/6,s.element)
+  const body=unpackBody(storms.at(-1),s)
+  body.life=s.life;body.nextArc=s.nextArc
  }
  for(const a of data.attacks){
   const meteor=a.speed===26

@@ -1,5 +1,5 @@
 ﻿'use strict'
-let flying=false,frozen=false,reach=14,aimTile=null
+let flying=false,frozen=false,reach=14,aimTile=null,aimMob=null
 const chunks=[]
 const adjacent=[1,-1,64,-64,4096,-4096]
 function disposeChunk(b){
@@ -10,7 +10,7 @@ function disposeChunk(b){
 function resetPowers(){
  for(const b of [...chunks])disposeChunk(b)
  empty(tornados);document.body.classList.remove('frozen')
- flying=frozen=false;aimTile=null;reach=14
+ flying=frozen=false;aimTile=aimMob=null;reach=14
 }
 function detach(parts){
  const center=new V()
@@ -63,19 +63,23 @@ function lift(){
  aim()
  const ray=pick.ray
  if(held){
-  const mass=held.blocks?.length||1
-  held.v.copy(ray.direction).multiplyScalar(32/(1+Math.sqrt(mass)*.055))
+  held.v.copy(ray.direction).multiplyScalar(throwSpeed(held))
+  if(held.kind)carry(held,held.v,true)
   if(held.blocks)held.spin=keys.has('KeyQ')?1.4:0
   if(held.blocks)held.o.material.emissive.set(0)
   held.thrown=true;held=null;cue('fire');return
  }
  const distance=aimTile?ray.origin.distanceTo(new V(aimTile.x,aimTile.y+.5,aimTile.z)):Infinity
  const intersection=pick.intersectObjects(chunks.map(b=>b.o),false)[0]
- if(intersection&&intersection.distance<distance)held=chunks.find(b=>b.o===intersection.object)
+ if(aimMob?.hp&&(!intersection||intersection.distance>ray.origin.distanceTo(aimMob.o.position))){
+  held=aimMob;held.charge=held.dash=0;held.air=held.push=null;held.stun=.35
+  held.clearance=bestiary[held.kind].center*held.o.scale.y
+ }
+ if(!held&&intersection&&intersection.distance<distance)held=chunks.find(b=>b.o===intersection.object)
  if(!held)held=debris.find(b=>b.solid&&ray.distanceToPoint(b.o.position)<.65&&ray.origin.distanceTo(b.o.position)<distance)
  if(!held&&aimTile)grabSection(aimTile)
  if(held){
-  cue('grab')
+  started=true;cue('grab')
   // Pull far enough from the facade that a newly lifted section can rotate.
   const clearance=held.blocks?held.o.boundingSphere.radius+3:3
   reach=clamp(ray.origin.distanceTo(held.o.position)-clearance,zoom+2,34)
@@ -89,6 +93,7 @@ function lift(){
 function dropHeld(){
  if(!held)return
  held.v.set(0,0,0)
+ if(held.kind)carry(held)
  if(held.blocks)held.o.material.emissive.set(0)
  held=null
 }
@@ -120,14 +125,14 @@ function steerHeld(dt){
 }
 // A travelling funnel cuts through a column of terrain on each pulse.
 const tornados=[]
-function tornado(p,power=1){
+function tornado(p,power=1,partner=null){
  const o=group(),v=new V(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4.8)
  o.position.set(clamp(p.x,-21,21),0,clamp(p.z,-21,21))
  const wind=new T.Mesh(twistGeometry,windSurface)
  wind.scale.set(4.6*power,13,4.6*power);wind.frustumCulled=false
  o.add(wind)
  pulse(o.position,0x91bcff,3*power,.72,.13)
- tornados.push({o,v,life:8*(1+.25*rank('storm')),pulse:0,power})
+ tornados.push({o,v,element:windElement(partner),life:8*(1+.25*rank('storm')),pulse:0,power})
 }
 function updateTornados(dt){
  for(let i=tornados.length-1;i>=0;i--){
@@ -157,9 +162,7 @@ function updateTornados(dt){
    b.v.multiplyScalar(1-dt*3.1)
    b.o.rotation.y+=dt*4
   }
-  for(const m of mobs)if(m.cool<=0&&m.o.position.distanceTo(center)<4*s.power){
-   hit(m);m.cool=.5
-  }
+  gust(s,dt)
   if(!flying&&pos.distanceTo(center)<4*s.power)velocity.y=11
  }
 }

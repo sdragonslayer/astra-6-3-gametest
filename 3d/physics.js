@@ -161,6 +161,7 @@ function advanceChunks(dt) {
     const {o,v,blocks}=b
     v.y-=18*dt
     if (b.spin) o.rotation.y+=b.spin*dt
+    if (b.tilt) o.rotation.x+=b.tilt*dt
     // Even a heavy section with a large impulse shouldn't tunnel through cover.
     const steps=Math.max(1,Math.ceil(v.length()*dt/.25))
     let collision=null

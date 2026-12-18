@@ -130,7 +130,8 @@ function freezeArea(point,power){
 // wooden structure before its fire spreads and its supports burn away.
 function heatImpact(p,r,meteor=false){
   let melted=false
-  if(p.y<1&&poolAt(p.x,p.z)!==undefined)steam(p.x,0,p.z,18)
+  const boiling=p.y<1&&poolAt(p.x,p.z)!==undefined
+  if(boiling)steam(p.x,0,p.z,18)
   const r2=r*r,limit=(r+1.6)**2
   for(const b of tiles.values()){
     const d=(b.x-p.x)**2+(b.y+.5-p.y)**2+(b.z-p.z)**2
@@ -149,6 +150,7 @@ function heatImpact(p,r,meteor=false){
   }
   if(melted)steam(p.x,p.y,p.z,10)
   collapse()
+  return melted||boiling
 }
 function electrify(p){
   if(p.y>1)return null

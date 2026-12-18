@@ -112,21 +112,22 @@ function paintMeters(i,price){
   b.classList.toggle('low',mana<n)
   textIfChanged(b.querySelector('.price span'),String(n))
  })
- const hint=held?'hold':frozen?'time':flying?'fly':mode&&!started?'survival':'base'
+ const hint=held?'hold':aimMob?'enemy'+aimMob.kind:frozen?'time':flying?'fly':mode&&!started?'survival':'base'
  if(hint!==hintState){
   hintState=hint
   const line={
    base:['WASD|Move','Right-drag|Orbit','Click|Cast','Drag|Draw','E|Grab','F|Fuse','H|Help'],
+   enemy:[bestiary[aimMob?.kind]?.name+'|Target','E|Grab','Click|Cast','F|Fuse'],
    hold:['E|Throw','Scroll|Reach','Q|Rotate','X|Drop'],
    time:['B|Gather rubble','E|Queue throw','T|Release'],
    fly:['Space|Up','Shift|Down','Right-drag|Orbit','E|Grab','G|Land'],
    survival:['Move or cast|to start','V|Blink','T|Freeze','H|Guide']
-  }[hint]
+  }[hint.startsWith('enemy')?'enemy':hint]
   $('#hint').innerHTML=line.map(b=>{const [key,name]=b.split('|');return '<span><b>'+key+'</b>'+name+'</span>'}).join('')
  }
  const s=spellbook[inspecting??i]
  const label=inspecting!==null&&!stroke&&rune===null?s.shape+' · '+s.help:
-  stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP'+(mana<price?' · Low mana':''):''
+  stroke||rune!==null?combination(rune,i)+' · '+price+' MP'+(mana<price?' · Low mana':''):''
  $('#casting').hidden=!label
  textIfChanged($('#casting'),label)
 }

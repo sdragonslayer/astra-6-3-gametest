@@ -1,7 +1,7 @@
 'use strict'
-function createVortex(p,power){
+function createVortex(p,power,partner=null){
   const o=group();o.position.copy(p);o.position.y+=1.3
-  storms.push({o,life:2.2*(1+.25*rank('storm')),r:6*power})
+  storms.push({o,element:windElement(partner),life:2.2*(1+.25*rank('storm')),r:6*power})
 
 }
 const $=s=>document.querySelector(s), T=THREE, V=T.Vector3, view=$('#view'),ink=$('#ink'),pen=ink.getContext('2d')
@@ -227,7 +227,7 @@ let aimNormal=new V(0,1,0)
 function aim(x=mouse.x,y=mouse.y){
  pick.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera)
  const hit=pick.intersectObjects(mobs.map(m=>m.o),true)[0]
- aimNormal.set(0,1,0);aimTile=null
+ aimNormal.set(0,1,0);aimTile=aimMob=null
  const block=traceVoxels(pick.ray.origin,pick.ray.direction,hit?.distance??85)
  if(pick.ray.direction.y<-.001){
   const d=(-.12-pick.ray.origin.y)/pick.ray.direction.y
@@ -240,7 +240,10 @@ function aim(x=mouse.x,y=mouse.y){
   aimTile=block.tile;aimNormal.copy(block.normal)
   return block.point.addScaledVector(aimNormal,.01)
  }
- if(hit)return hit.point.clone()
+ if(hit){
+  aimMob=mobs.find(m=>m.o===hit.object.parent)
+  return hit.point.clone()
+ }
  const v=pick.ray.at(26,new V())
  v.y=clamp(v.y,-1,17);v.x=clamp(v.x,-22,22);v.z=clamp(v.z,-22,22);return v
 }
@@ -282,6 +285,7 @@ function hit(m,damage=1){
  fragments(m.o.position,color,7);m.flash=.13
  m.hp=Math.max(0,m.hp-damage-(m.chill>0?rank('rime'):0))
  if(!m.hp){
+  if(held===m)held=null
   if(mode){
    run.kills++
    record(m.boss?1000:m.kind==='golem'?250:100)
@@ -293,21 +297,18 @@ function hit(m,damage=1){
 function burst(p,r,kind){
  cue('impact',p)
  pulse(p,kind?0xff9540:0xffc46a,r*1.35,.6,r*.067)
- if(kind)heatImpact(p,r,kind==='meteor')
- else breakArea(p,r)
+ const steamy=kind&&heatImpact(p,r,kind==='meteor')
+ if(steamy)pulse(p,0x95fcff,r*2.15,.82,.23)
+ if(!kind)breakArea(p,r)
  for(const m of mobs)if(m.o.position.distanceTo(p)<r+1)hit(m,kind?1+rank('forge'):1)
- for(const b of debris){
-  const d=b.o.position.clone().sub(p)
-  if(d.length()<r+1)b.v.add(d.normalize().multiplyScalar(9))
- }
- if(pos.distanceTo(p)<r){velocity.y=9;velocity.x+=5*(pos.x-p.x);velocity.z+=5*(pos.z-p.z)}
+ blastPush(p,r,steamy)
  fragments(p,0xffac37,24)
 }
 const hoop=new T.TorusGeometry(1,.025,5,40)
 function spell(i,p,power,partner=null){
  if(i===6)return raiseWard(power,partner)
  if(i===7)return mend(p,power)
- if(i===5)return tornado(p,power)
+ if(i===5)return tornado(p,power,partner)
  if(i===1||i===2)pulse(p,colors[i],3.7*power,.65)
  if(i===0||i===4){
   const meteor=i===4,start=shotOrigin(i,p)
@@ -320,7 +321,7 @@ function spell(i,p,power,partner=null){
   for(const [a,k,b] of iceCells(p,power))put(a,k,b,k%2?0x69dfff:0x9befff,'ice')
  }else if(i===2){
   breakArea(p,3.4*power)
-  createVortex(p,power)
+  createVortex(p,power,partner)
  }else{
   const conductor=electrify(p)
   if(conductor===null)breakArea(p,1.5*power)
@@ -362,13 +363,7 @@ function update(dt){
     const d=s.o.position.clone().sub(b.o.position)
     if(d.length()<s.r)b.v.addScaledVector(new V(d.x*7+d.z*10,15+d.y*9,d.z*7-d.x*10),dt*3).multiplyScalar(1-4*dt)
    }
-   for(const m of mobs){
-    const d=s.o.position.clone().sub(m.o.position)
-    if(d.length()<s.r){
-     m.o.position.addScaledVector(new V(d.z*4+d.x,0,-d.x*4+d.z),dt)
-     if(m.cool<=0){hit(m);m.cool=.65}
-    }
-   }
+   gust(s,dt)
    if(pos.distanceTo(s.o.position)<s.r)velocity.y=Math.max(velocity.y,5)
   }
   if(s.life<0){clear(s.o);storms.splice(i,1)}
@@ -513,9 +508,9 @@ marker.rotation.x=Math.PI/2
 function hud(){
  animateCloth();drawDebris();drawMaterials();sky.material.uniforms.time.value=materialTime
  const track=lightingPass()
- renderPulses(track);drawWards();drawCombat()
+ renderPulses(track);drawWards();drawCombat();drawEnchantments(track)
  const [i,x,y,p]=gesture(),price=cost(i,p)
- castPreview(i,x,y,p,price)
+ castPreview(i,x,y,p,price);tossPreview()
  finishLighting();finishEffects()
  pen.clearRect(0,0,ink.width,ink.height);showThreats()
  drawCursor(i,x,y,price)
