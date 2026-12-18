@@ -15,7 +15,8 @@ function resetPowers(){
 function detach(parts){
  const center=new V()
  for(const b of parts){
-  tiles.delete(b.id)
+  if(b.y===bed)fluidDirty=true
+  fires.delete(b.id);tiles.delete(b.id)
   center.x+=b.x;center.y+=b.y+.5;center.z+=b.z
  }
  center.divideScalar(parts.length);dirty=true

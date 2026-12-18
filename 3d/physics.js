@@ -16,6 +16,8 @@ function put(x,y,z,color,type='stone') {
   const id=key(x,y,z)
   if (tiles.size>=walls.instanceMatrix.count && !tiles.has(id)) return
   const b={id,x,y,z,color,type}
+  if (y===bed) fluidDirty=true
+  fires.delete(id)
   tiles.set(id,b)
   dirty=true
   return b

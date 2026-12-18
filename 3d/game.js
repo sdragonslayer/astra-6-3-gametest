@@ -204,6 +204,7 @@ function build(){
   put(x,0,z,0xb36c39,'wood')
   if(!(x%2))put(x,1,z,0xdb8c41,'wood')
  }
+ carvePools()
  rebuild()
 }
 mesh(scene,cube,0x403445,0,-1.56,0,46,1,46)
@@ -216,7 +217,7 @@ const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor','Tornado'],colors=[0
 const clear=o=>scene.remove(o)
 function empty(arr){for(const a of arr)if(a.o.parent)clear(a.o);arr.length=0}
 function reset(){
- resetPowers()
+ resetPowers();resetMaterials()
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
@@ -239,8 +240,11 @@ function walk(dt){
   const rise=Number(keys.has('Space'))-Number(keys.has('ShiftLeft')||keys.has('ShiftRight'))
   velocity.y+=(rise*10-velocity.y)*dt*14
  }else velocity.y-=23*dt
+ const wet=!flying&&inWater(pos)
+ const sliding=!flying&&at(pos.x,pos.y-.1,pos.z)?.type==='ice'
+ const speed=flying?12:wet?4:sliding?9:7
  for(const axis of ['x','z']){
-  velocity[axis]+=(dir[axis]*(flying?12:7)-velocity[axis])*dt*12
+  velocity[axis]+=(dir[axis]*speed-velocity[axis])*dt*(sliding?2.3:12)
   const old=pos[axis]
   pos[axis]=clamp(pos[axis]+velocity[axis]*dt,-21.8,21.8)
   if(blocked(pos.x,pos.y,pos.z)){
@@ -283,6 +287,13 @@ function aim(x=mouse.x,y=mouse.y){
  const hit=pick.intersectObjects(mobs.map(m=>m.o),true)[0]
  aimNormal.set(0,1,0);aimTile=null
  const block=traceVoxels(pick.ray.origin,pick.ray.direction,hit?.distance??85)
+ if(pick.ray.direction.y<-.001){
+  const d=(-.12-pick.ray.origin.y)/pick.ray.direction.y
+  if(d>0&&d<(block?.distance??hit?.distance??85)){
+   const p=pick.ray.at(d,new V())
+   if(poolAt(p.x,p.z)!==undefined)return p
+  }
+ }
  if(block){
   aimTile=block.tile;aimNormal.copy(block.normal)
   return block.point.addScaledVector(aimNormal,.01)
@@ -315,7 +326,8 @@ function fragments(p,color,count=1,solid=false){
  }
 }
 function breakTile(b){
- tiles.delete(b.id);dirty=true
+ if(b.y===bed)fluidDirty=true
+ fires.delete(b.id);tiles.delete(b.id);dirty=true
  fragments(new V(b.x,b.y+.5,b.z),b.color,1,true)
 }
 function breakArea(p,r){
@@ -327,8 +339,9 @@ function hit(m){
  fragments(m.o.position,0x94ff59,7)
  if(--m.hp<=0){clear(m.o);mana=Math.min(100,mana+6)}
 }
-function burst(p,r){
- breakArea(p,r)
+function burst(p,r,kind){
+ if(kind)heatImpact(p,r,kind==='meteor')
+ else breakArea(p,r)
  for(const m of mobs)if(m.o.position.distanceTo(p)<r+1)hit(m)
  for(const b of debris){
   const d=b.o.position.clone().sub(p)
@@ -346,6 +359,9 @@ function spell(i,p,power){
   const o=mesh(scene,ball,colors[i],start.x,start.y,start.z,meteor?1.65:.57,meteor?1.65:.57,meteor?1.65:.57,false)
   attacks.push({o,p,r:(meteor?4:2.35)*power,speed:meteor?26:34})
  }else if(i===1){
+  const waterHit=inWater(p)
+  freezeArea(p,power)
+  if(waterHit)return
   const axis=Math.abs(Math.cos(yaw))>.7?'x':'z'
   for(let j=-2;j<=2;j++){
    const a=clamp(x+(axis==='x'?j:0),-22,22),b=clamp(z+(axis==='z'?j:0),-22,22)
@@ -359,9 +375,16 @@ function spell(i,p,power){
   breakArea(p,3.4*power)
   createVortex(p,power)
  }else{
-  breakArea(p,1.5*power)
+  const conductor=electrify(p)
+  if(conductor===null)breakArea(p,1.5*power)
   const path=[p.clone().add(new V(0,22,0)),p]
-  const pool=mobs.filter(m=>m.hp>0)
+  const pool=[]
+  for(const m of mobs)if(m.hp>0){
+   const p=m.o.position
+   if(conductor!==null&&p.y<1.2&&poolAt(p.x,p.z)===conductor){
+    hit(m);m.cool=1.7;path.push(p.clone())
+   }else pool.push(m)
+  }
   while(pool.length&&path.length<6){
    const last=path.at(-1),distance=m=>last.distanceTo(m.o.position)
    pool.sort((a,b)=>distance(a)-distance(b))
@@ -389,13 +412,13 @@ function update(dt){
  mana=Math.min(100,mana+dt*13)
  walk(dt);steerHeld(dt)
  if(frozen)return
- updateTornados(dt);advanceChunks(dt)
+ updateTornados(dt);advanceChunks(dt);tickMaterials(dt)
  for(const a of attacks){
   const p=a.o.position,d=a.p.clone().sub(p)
   p.addScaledVector(d.normalize(),Math.min(a.speed*dt,p.distanceTo(a.p)))
   a.o.rotation.x+=dt*6
   if(p.distanceTo(a.p)<.08||at(p.x,p.y,p.z)||mobs.some(m=>m.o.position.distanceTo(p)<.69)){
-   burst(p,a.r);a.done=true;clear(a.o)
+   burst(p,a.r,a.speed===26?'meteor':'fire');a.done=true;clear(a.o)
   }else if(random()<.65)fragments(p,0xffb538)
  }
  for(let i=attacks.length-1;i>=0;i--)if(attacks[i].done)attacks.splice(i,1)
@@ -445,6 +468,7 @@ function update(dt){
   const m=mobs[i],p=m.o.position,d=pos.clone().sub(p)
   if(!m.hp){mobs.splice(i,1);continue}
   m.cool-=dt;m.o.lookAt(pos.x,p.y,pos.z)
+  if(m.chill>0){m.chill-=dt;continue}
   const jump=Math.max(0,Math.sin(clock*4+m.phase))
   if(started&&jump>0)p.addScaledVector(d.setY(0).normalize(),dt*(4+wave*.25))
   p.y=floorY(p.x,p.z)+.5+jump
@@ -542,7 +566,7 @@ view.onpointerup=e=>{
 const marker=mesh(scene,hoop,0xffffff,0,0,0,1,1,1,false)
 marker.rotation.x=Math.PI/2
 function hud(){
- drawDebris()
+ drawDebris();drawMaterials()
  const [i,x,y,p]=gesture(),price=cost(i,p)
  marker.visible=!held&&!orbit&&hp>0
  marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)

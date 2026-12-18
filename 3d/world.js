@@ -20,10 +20,11 @@ function unpackBody(b,data){
 }
 function snapshot(){
  return {
+  fires:[...fires],charges:[...chargedPools],materialTime,
   tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
   wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
   mode,wave,started,delay,clock,frozen,
-  mobs:mobs.map(m=>({...packBody(m),hp:m.hp,phase:m.phase,cool:m.cool})),
+  mobs:mobs.map(m=>({...packBody(m),hp:m.hp,phase:m.phase,cool:m.cool,chill:m.chill})),
   debris:debris.filter(b=>b.solid).map(b=>({...packBody(b),color:b.color,life:b.life,arranged:b.arranged})),
   chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks})),
   tornados:tornados.map(s=>({...packBody(s),power:s.power,life:s.life,pulse:s.pulse})),
@@ -42,10 +43,14 @@ function restore(data){
  yaw=w.yaw;pitch=w.pitch;zoom=w.zoom;select(w.selected);rune=w.rune;reach=w.reach
  tiles.clear()
  for(const row of data.tiles)put(...row)
+ materialTime=data.materialTime||0
+ for(const [id,fire] of data.fires||[])if(tiles.has(id))fires.set(id,{...fire})
+ for(const [pool,life] of data.charges||[])chargedPools.set(pool,life)
+ flowWater()
  rebuild()
  for(const m of data.mobs){
   const body=unpackBody(makeSlime(m.phase),m)
-  body.cool=m.cool;body.hp=m.hp
+  body.cool=m.cool;body.hp=m.hp;body.chill=m.chill||0
  }
  for(const b of data.debris){
   fragments(new V(),b.color,1,true)
