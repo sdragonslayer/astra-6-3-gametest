@@ -118,6 +118,11 @@ function tickEmbers(dt){
     breakTile(block);steam(p.x,p.y,p.z);collapse()
    }else ignite(block)
   }else if(inWater(p))steam(p.x,0,p.z)
+  else if(e.reflected){
+   const target=mobs.find(m=>m.hp>0&&m.o.position.distanceToSquared(p)<1.24)
+   if(target)hit(target,2)
+   else if(e.life>0)continue
+  }
   else if(p.distanceToSquared(wizardCenter)<.59)wound(p)
   else if(e.life>0)continue
   if(e.life>0)pulse(p,0xff7c39,.8,.31)
@@ -218,7 +223,7 @@ function flyAI(m,dist,dt){
  }else p.copy(next)
 }
 function tickSurvival(dt){
- if(!mode&&!mobs.length)return
+ if(!mode&&!mobs.length&&!embersInFlight.length)return
  wizardCenter.copy(pos).y+=.8
  if((nextRoute-=dt)<=0&&started)planRoutes()
  tickEmbers(dt)
@@ -226,6 +231,14 @@ function tickSurvival(dt){
   const m=mobs[i],p=m.o.position
   if(!m.hp){mobs.splice(i,1);continue}
   m.cool-=dt;m.flash-=dt;m.stun-=dt
+  if(m.push){
+   if(m.kind==='bat'){
+    const next=p.clone().addScaledVector(m.push,dt)
+    if(!at(next.x,next.y,next.z)&&next.y>bed+.4&&Math.max(Math.abs(next.x),Math.abs(next.z))<21.6)p.copy(next)
+   }else moveGround(m,m.push,dt)
+   m.push.multiplyScalar(Math.exp(-6*dt))
+   if(m.push.lengthSq()<.2)m.push=null
+  }
   if(m.chill>0){m.chill-=dt;continue}
   if(!started||m.stun>0)continue
   if(m.charge>0){
@@ -322,12 +335,13 @@ function showThreats(){
 }
 function saveCreature(m){
  return {...packBody(m),kind:m.kind,boss:m.boss,hp:m.hp,maxHp:m.maxHp,phase:m.phase,
-  cool:m.cool,chill:m.chill,stun:m.stun,timer:m.timer,charge:m.charge,dash:m.dash,base:m.base,hop:m.hop,lock:m.lock.toArray()}
+  cool:m.cool,chill:m.chill,stun:m.stun,timer:m.timer,charge:m.charge,dash:m.dash,base:m.base,hop:m.hop,lock:m.lock.toArray(),push:m.push?.toArray()}
 }
 function restoreCreature(data){
  const m=unpackBody(createCreature(data.kind||'slime',data.phase),data)
  if(data.boss)crown(m)
  for(const k of ['hp','maxHp','cool','chill','stun','timer','charge','dash','base','hop'])m[k]=data[k]??m[k]
  if(data.lock)m.lock.fromArray(data.lock)
+ if(data.push)m.push=new V().fromArray(data.push)
  pose(m)
 }

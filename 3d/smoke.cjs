@@ -226,6 +226,44 @@ onkeydown({code:'KeyF'})
 $('#quality').value='default';$('#quality').onchange()
 reset();tick(120)
 
+
+function drawn(points){
+ stroke=points.map(([x,y])=>new T.Vector2(x,y))
+ const result=gesture()[0]
+ stroke=null
+ return result
+}
+assert(drawn([[0,0],[100,0],[100,100],[0,100],[0,0]])===6,'square ward')
+assert(drawn([[0,0],[40,80],[60,20],[90,80],[130,0]])===7,'W mend')
+assert(drawn(Array.from({length:40},(_,i)=>[Math.sin(i*.16)*55,Math.cos(i*.16)*55]))===2,'circle vortex')
+const attacker=makeSlime(0)
+placeCreature(attacker,0,2)
+spell(6,pos.clone(),1)
+launchEmber(new V(0,1,4),new V(0,1,11))
+tick(45)
+assert(embersInFlight[0].reflected&&embersInFlight[0].v.z<0,'ward reflects')
+restore(JSON.parse(JSON.stringify(snapshot())))
+tick(65,true)
+assert(ward&&hp===5&&!mobs.length,'reflected ember hits after save')
+const original=tiles.size
+breakArea(new V(0,0,4),4)
+spell(7,new V(0,0,4),1);tick(25)
+assert(tiles.size<original&&reconstruction.size>0,'repair takes time')
+restore(JSON.parse(JSON.stringify(snapshot())))
+tick(100)
+assert(tiles.size===original&&!reconstruction.size&&at(0,-1,4)?.type==='soil','restore original terrain')
+breakTile(at(0,-1,11))
+pos.set(0,-1,11);mend(pos,1);tick(100)
+assert(!at(0,-1,11),'mend never buries wizard')
+reset();tick(120)
+const shieldChunk=createChunk([[0,0,0,0x526887,'stone']],new V(0,1.5,8))
+shieldChunk.o.rotation.y=Math.PI/4
+const result=findImpact(new V(0,1.5,11),new V(0,0,-1),9)
+assert(result?.chunk===shieldChunk&&result.distance<2.4,'rotating piece intercepts magic')
+select(1);mouse.set(innerWidth/2,innerHeight*.53);tick(1,true)
+assert(aimPreview.count>0,'ice preview')
+reset();tick(120)
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`

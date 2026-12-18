@@ -6,7 +6,9 @@ const spellbook=[
  {name:'Vortex',icon:'vortex',mark:'○',shape:'Circle',cost:25,color:0xc383ff,tint:'#d2a0ff',radius:3.4,help:'Pull foes and debris into a whirlpool'},
  {name:'Bolt',icon:'bolt',mark:'Z',shape:'Zigzag',cost:18,color:0xfff173,tint:'#ffdf76',radius:1.5,help:'Chain lightning through foes and connected water'},
  {name:'Meteor',icon:'meteor',mark:'∨',shape:'Valley',cost:35,color:0xff5433,tint:'#ff886b',radius:4,help:'Call a meteor from above'},
- {name:'Tornado',icon:'tornado',mark:'◎',shape:'Two loops',cost:40,color:0xa1c7ff,tint:'#aecaff',radius:2.1,help:'Send a moving funnel through the keep'}
+ {name:'Tornado',icon:'tornado',mark:'◎',shape:'Two loops',cost:40,color:0xa1c7ff,tint:'#aecaff',radius:2.1,help:'Send a moving funnel through the keep'},
+ {name:'Ward',icon:'shield',mark:'□',shape:'Square',cost:22,color:0x62ecfa,tint:'#8bebff',radius:2.28,help:'Reflect shots and push enemies away'},
+ {name:'Mend',icon:'repair',mark:'W',shape:'W',cost:28,color:0x75ffbd,tint:'#89ffbc',radius:5.3,help:'Rebuild the original keep and put out fires'}
 ]
 const names=spellbook.map(s=>s.name),colors=spellbook.map(s=>s.color)
 const preferences={quality:'default',sound:true,shake:true}
@@ -98,7 +100,7 @@ function paintMeters(i,price){
   $('#runStats').innerHTML=Object.keys(run.ranks).map(k=>'<span style="color:'+relics[k].color+'">'+relics[k].mark+' '+rank(k)+'</span>').join('')
  }
  const status=mode?'Wave '+wave+' · '+mobs.filter(m=>m.hp>0).length+' left · '+run.score+' pts':'Sandbox'
- textIfChanged($('#status'),frozen?'Time frozen'+(mode?' · −7 MP/s':''):status+(flying?' · Flight':''))
+ textIfChanged($('#status'),frozen?'Time frozen'+(mode?' · −7 MP/s':''):status+(flying?' · Flight':'')+(ward?' · Ward '+Math.ceil(ward.life)+'s':''))
  for(const [id,on,title] of [['#fly',flying,flying?'Land':'Fly'],['#time',frozen,frozen?'Resume':'Freeze']]){
   const node=$(id)
   if(node.classList.contains('active')!==on)node.classList.toggle('active',on)

@@ -152,6 +152,7 @@ function build(){
  }
  addLandmarks()
  carvePools()
+ for(const b of tiles.values())blueprint.set(b.id,b)
  rebuild()
 }
 mesh(scene,cube,0x403445,0,-1.56,0,46,1,46)
@@ -166,7 +167,7 @@ function clear(o){
 }
 function empty(arr){for(const a of arr)if(a.o.parent)clear(a.o);arr.length=0}
 function reset(){
- resetRun();resetPowers();resetMaterials();resetSurvival();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
+ resetRun();resetWards();resetPowers();resetMaterials();resetSurvival();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
@@ -303,27 +304,20 @@ function burst(p,r,kind){
  fragments(p,0xffac37,24)
 }
 const hoop=new T.TorusGeometry(1,.025,5,40)
-function spell(i,p,power){
+function spell(i,p,power,partner=null){
+ if(i===6)return raiseWard(power,partner)
+ if(i===7)return mend(p,power)
  if(i===5)return tornado(p,power)
  if(i===1||i===2)pulse(p,colors[i],3.7*power,.65)
- const x=Math.round(p.x),z=Math.round(p.z)
  if(i===0||i===4){
-  const meteor=i===4, start=meteor?p.clone().add(new V(0,21,0)):pos.clone().add(new V(0,1.5,0))
+  const meteor=i===4,start=shotOrigin(i,p)
   const o=mesh(scene,ball,colors[i],start.x,start.y,start.z,meteor?1.65:.57,meteor?1.65:.57,meteor?1.65:.57,false)
   attacks.push({o,p,r:(meteor?4:2.35)*power,speed:meteor?26:34})
  }else if(i===1){
   const waterHit=inWater(p)
   freezeArea(p,power)
   if(waterHit)return
-  const axis=Math.abs(Math.cos(yaw))>.7?'x':'z'
-  for(let j=-2;j<=2;j++){
-   const a=clamp(x+(axis==='x'?j:0),-22,22),b=clamp(z+(axis==='z'?j:0),-22,22)
-   const bottom=floorY(a,b,p.y+1)
-   for(let k=bottom;k<Math.min(19,bottom+Math.round(4*power)-Math.floor(Math.abs(j)/2));k++){
-    if(overlapsWizard(a,k,b))continue
-    if(!at(a,k,b))put(a,k,b,k%2?0x69dfff:0x9befff,'ice')
-   }
-  }
+  for(const [a,k,b] of iceCells(p,power))put(a,k,b,k%2?0x69dfff:0x9befff,'ice')
  }else if(i===2){
   breakArea(p,3.4*power)
   createVortex(p,power)
@@ -357,15 +351,8 @@ function update(dt){
  }else mana=Math.min(100,mana+dt*(13+4*rank('pearl')))
  walk(dt);steerHeld(dt)
  if(frozen)return
- updateTornados(dt);advanceChunks(dt);tickMaterials(dt)
- for(const a of attacks){
-  const p=a.o.position,d=a.p.clone().sub(p)
-  p.addScaledVector(d.normalize(),Math.min(a.speed*dt,p.distanceTo(a.p)))
-  a.o.rotation.x+=dt*6
-  if(p.distanceTo(a.p)<.08||at(p.x,p.y,p.z)||mobs.some(m=>m.hp>0&&m.o.position.distanceTo(p)<bestiary[m.kind].radius*m.o.scale.y)){
-   burst(p,a.r,a.speed===26?'meteor':'fire');a.done=true;clear(a.o)
-  }else if(random()<.65)fragments(p,0xffb538)
- }
+ protect(dt);rebuildSpell(dt);updateTornados(dt);advanceChunks(dt);tickMaterials(dt)
+ for(const a of attacks)shotStep(a,dt)
  for(let i=attacks.length-1;i>=0;i--)if(attacks[i].done)attacks.splice(i,1)
  for(let i=storms.length-1;i>=0;i--){
   const s=storms[i];s.life-=dt
@@ -425,16 +412,32 @@ function gesture(){
  for(const p of stroke){l=Math.min(l,p.x);r=Math.max(r,p.x);t=Math.min(t,p.y);u=Math.max(u,p.y)}
  const size=Math.hypot(r-l,u-t),power=clamp(.75+size/500,.85,1.75)
  if(size<14)return [selected,b.x,b.y,1]
- let winding=0
+ let winding=0,signedArea=0
  for(let j=1;j<stroke.length;j++){
+  const p=stroke[j-1],q=stroke[j]
+  signedArea+=p.x*q.y-p.y*q.x
   const angle=v=>Math.atan2(v.y-(u+t)/2,v.x-(l+r)/2)
   const d=angle(stroke[j])-angle(stroke[j-1])
   winding+=Math.atan2(Math.sin(d),Math.cos(d))
  }
  if(Math.abs(winding)>TAU*1.42)return [5,(l+r)/2,(t+u)/2,power]
- if(a.distanceTo(b)<size*.38&&Math.min(r-l,u-t)>size*.24)return [2,(l+r)/2,(t+u)/2,power]
+ if(a.distanceTo(b)<size*.38&&Math.min(r-l,u-t)>size*.24){
+  signedArea+=b.x*a.y-b.y*a.x
+  const coverage=Math.abs(signedArea)/(2*(r-l)*(u-t))
+  return [coverage>.88&&coverage<1.12?6:2,(l+r)/2,(t+u)/2,power]
+ }
  if(r-l>16&&u-t>16){
   const sign=Math.sign(b.x-a.x)
+  // A W has two clear low points separated by a rise. Check before V.
+  if(Math.abs(b.x-a.x)>(r-l)*.65&&Math.max(a.y,b.y)<t+.42*(u-t)){
+   let turns=0
+   for(const p of stroke){
+    const x=(p.x-a.x)*sign/(r-l),y=(p.y-t)/(u-t)
+    if(turns===0&&x<.5&&y>.65)turns=1
+    if(turns===1&&x>.25&&x<.75&&y<.42)turns=2
+    if(turns===2&&x>.5&&y>.65)return [7,(l+r)/2,(u+t)/2,power]
+   }
+  }
   let across=false
   for(const p of stroke){
    if((p.x-a.x)*sign>(r-l)*.65&&Math.abs(p.y-a.y)<(u-t)*.35)across=true
@@ -454,8 +457,8 @@ function cast(){
  const point=aim(x,y)
  cue(spellbook[i].icon)
  beginCast(point,i)
- if(rune!==null&&rune!==i)spell(rune,point,p)
- spell(i,point,rune===i?p*1.55:p);rune=null
+ if(rune!==null&&rune!==i)spell(rune,point,p,i)
+ spell(i,point,rune===i?p*1.55:p,rune===i?null:rune);rune=null
 }
 $('#mode').onclick=()=>{mode=!mode;reset()}
 $('#reset').onclick=reset
@@ -510,21 +513,16 @@ marker.rotation.x=Math.PI/2
 function hud(){
  animateCloth();drawDebris();drawMaterials();sky.material.uniforms.time.value=materialTime
  const track=lightingPass()
- renderPulses(track);drawCombat();finishLighting();finishEffects()
+ renderPulses(track);drawWards();drawCombat()
  const [i,x,y,p]=gesture(),price=cost(i,p)
- marker.visible=!held&&!orbit&&hp>0&&inspecting===null
- marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)
- marker.quaternion.setFromUnitVectors(new V(0,0,1),aimNormal)
- marker.scale.setScalar(spellbook[i].radius*p*(rune===i?1.55:1))
- marker.material.color.setHex(mana<price?0xff1234:colors[i])
+ castPreview(i,x,y,p,price)
+ finishLighting();finishEffects()
  pen.clearRect(0,0,ink.width,ink.height);showThreats()
- pen.lineWidth=2;pen.strokeStyle=mana<price?'#ff4359':'#fff6c4';pen.shadowColor='#3b1b56';pen.shadowBlur=5
- if(stroke){pen.beginPath();for(const v of stroke)pen.lineTo(v.x,v.y);pen.stroke()}
- if(!orbit&&inspecting===null){pen.beginPath();pen.arc(x,y,6,0,TAU);pen.stroke()}
+ drawCursor(i,x,y,price)
  paintMeters(i,price)
 }
 initLighting()
-initEffects()
+initEffects();initWards();initPreview()
 bindWorld();bindSurvival();bindPreferences()
 $('#fly').onclick=()=>{if(hp&&!dialog.open){started=true;flying=!flying;velocity.y=flying?4:0}}
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}

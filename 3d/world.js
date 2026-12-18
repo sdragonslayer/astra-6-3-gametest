@@ -20,12 +20,13 @@ function unpackBody(b,data){
 }
 function snapshot(){
  return {
+  ward:ward&&{...ward},reconstruction:[...reconstruction],
   fires:[...fires],charges:[...chargedPools],materialTime,
   tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
   wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
   mode,wave,started,delay,clock,frozen,run:saveRun(),
   mobs:mobs.map(saveCreature),
-  shots:embersInFlight.map(e=>[e.p.toArray(),e.v.toArray(),e.life]),
+  shots:embersInFlight.map(e=>[e.p.toArray(),e.v.toArray(),e.life,e.reflected]),
   debris:debris.filter(b=>b.solid).map(b=>({...packBody(b),color:b.color,life:b.life,arranged:b.arranged})),
   chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks})),
   tornados:tornados.map(s=>({...packBody(s),power:s.power,life:s.life,pulse:s.pulse})),
@@ -51,7 +52,9 @@ function restore(data){
  flowWater()
  rebuild()
  for(const m of data.mobs)restoreCreature(m)
- for(const [p,v,life] of data.shots||[])embersInFlight.push({p:new V().fromArray(p),v:new V().fromArray(v),life})
+ for(const [p,v,life,reflected] of data.shots||[])embersInFlight.push({p:new V().fromArray(p),v:new V().fromArray(v),life,reflected})
+ ward=data.ward?{...data.ward}:null
+ for(const [id,t] of data.reconstruction||[])if(blueprint.has(id))reconstruction.set(id,t)
  for(const b of data.debris){
   fragments(new V(),b.color,1,true)
   const body=unpackBody(debris.at(-1),b)
