@@ -210,6 +210,22 @@ toggleTime();mana=.2;tick(5);assert(!frozen,'survival freeze costs mana')
 mode=false;reset();tick(120,true)
 assert(!!ctx&&!ctx.getError(),'final frame')
 
+
+assert(buttons.length===spellbook.length&&buttons.every(b=>b.querySelector('svg.art')),'illustrated spellbook')
+onkeydown({code:'Digit3'});assert(selected===0,'numbers stay unbound')
+onkeydown({code:'KeyH'});assert(dialog.open,'help')
+$('#quality').value='low';$('#quality').onchange()
+assert(!renderer.shadowMap.enabled&&view.width<=880,'low quality')
+$('#resume').click()
+const soundBefore=preferences.sound
+onkeydown({code:'KeyM'});assert(preferences.sound!==soundBefore,'mute')
+onkeydown({code:'KeyM'})
+buttons[1].click();onkeydown({code:'KeyF'});tick(1,true)
+assert(rune===1&&buttons[1].classList.contains('bound'),'fuse state')
+onkeydown({code:'KeyF'})
+$('#quality').value='default';$('#quality').onchange()
+reset();tick(120)
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`

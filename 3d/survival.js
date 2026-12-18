@@ -97,7 +97,7 @@ function wound(from){
   run.blocks--;immune=1.1
   pulse(pos,0x6edfff,2.6,.65);return
  }
- hp--;immune=1.4
+ hp--;immune=1.4;cue('hurt')
  const impulse=pos.clone().sub(from).setY(0).normalize().multiplyScalar(13)
  velocity.add(impulse);velocity.y=5.6
  pulse(pos,0xff4931,1.6,.42,.155)
@@ -128,7 +128,7 @@ const windup={imp:.94,slime:.41,bat:.69,golem:1.22}
 const wizardCenter=new THREE.Vector3()
 function startStrike(m){
  m.lock.copy(wizardCenter)
- m.charge=windup[m.kind]
+ m.charge=windup[m.kind];cue('danger',m.o.position)
 }
 function endStrike(m){
  const p=m.o.position
@@ -140,7 +140,7 @@ function endStrike(m){
   const impact=p.clone().setY(m.base+.1)
   pulse(impact,0xffac67,r,.71,.39)
   if(impact.distanceTo(wizardCenter)<r)wound(p)
-  breakArea(impact,r*.72)
+  cue('impact',impact);breakArea(impact,r*.72)
   if(m.boss)for(let j=-2;j<=2;j++){
    const dir=m.lock.clone().sub(p).applyAxisAngle(new V(0,1,0),j*.28)
    launchEmber(p,dir.add(p))

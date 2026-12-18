@@ -38,7 +38,7 @@ function restore(data){
  mode=false;reset()
  restoreRun(data.run)
  mode=data.mode;wave=data.wave;started=data.started;delay=data.delay;clock=data.clock
- $('#mode').textContent=mode?'Sandbox':'Survival'
+ setModeLabel()
  const w=data.wizard
  pos.fromArray(w.p);velocity.fromArray(w.v);hero.rotation.y=w.angle
  hp=w.hp;mana=w.mana;jumps=w.jumps;immune=w.immune;flying=w.flying

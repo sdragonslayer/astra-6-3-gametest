@@ -3,67 +3,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moonfall Keep • 3D</title>
-<style>
-*{box-sizing:border-box;user-select:none}
-body{margin:0;overflow:hidden;background:#26173c;color:#fff4d5;font:16px Georgia,serif}
-canvas{position:absolute;inset:0;touch-action:none}
-#ink{pointer-events:none}
-header,footer{position:absolute;left:2%;right:2%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-header{top:3%}footer{bottom:3%;justify-content:center;gap:9px;flex-wrap:wrap}
-button,.panel,dialog{pointer-events:auto;background:linear-gradient(#33254bf5,#16132afa);border:1px solid #ce9f68;box-shadow:0 2px 0 2px #130f24, inset 0 0 0 3px #211932;color:inherit;border-radius:6px;padding:12px 16px;font:bold 15px Georgia}
-button{cursor:pointer}
-button:hover,.active{background:#533666;border-color:#ffe496;box-shadow:0 0 14px #f6bf5b77,inset 0 0 0 2px #997051}
-nav{display:flex;gap:9px}
-h1{position:absolute;left:50%;transform:translateX(-50%);font:normal clamp(18px,2.2vw,36px) Georgia;white-space:nowrap;text-align:center;letter-spacing:.055em;text-shadow:0 2px 4px #120725}
-small,#status{display:block;text-align:center;color:#ffe09e;font:bold 12px monospace;letter-spacing:3px;margin-top:7px}
-#hp{color:#ff8598;letter-spacing:3px}
-#mana{float:right;font:13px monospace}
-.panel{width:218px}
-#meter{margin-top:7px;height:8px;background:#0b0a1b}
-#fill{background:linear-gradient(#a2ffff,#47acf4);height:100%}
-footer button{display:flex;align-items:center;gap:12px;min-width:118px;justify-content:center}
-b{font: bold 22px monospace;color:var(--color,#ffd77b)}
-#hint{width:100%;text-align:center;font:600 14px system-ui;text-shadow:0 1px 4px #000,0 0 5px black}
-#message{position:absolute;top:20%;text-align:center;width:100%;font:bold 22px Georgia;text-shadow:0 2px 5px black;pointer-events:none}
-dialog{max-width:min(94vw,420px);padding:24px;line-height:1.6;font-weight:normal}
-dialog::backdrop{background:#100d22a1}
-dialog button{display:block;margin:auto}
-@media(max-width:850px){h1{display:none}button,.panel,footer button{font-size:12px;min-width:0;gap:4px;padding:8px}footer{gap:4px}#hint{font-size:11px}.panel{width:170px}}
-.frozen #status{color:#9efaff}
-.frozen #ink{box-shadow:inset 0 0 90px #6bdcff66}
-@media(max-width:900px){footer button{min-width:0;padding:8px;font-size:12px;gap:5px}}
-.tools{position:absolute;left:2%;top:calc(3% + 68px)}
-.tools.right{left:auto;right:2%}
-.tools button{font:600 13px system-ui;padding:8px 13px}
-@media(max-width:520px){.tools button{padding:6px;font-size:11px}header nav,.tools{gap:4px}}
-#reward,#defeat{text-align:center;max-width:min(94vw,700px)}
-#relics{display:flex;gap:12px}
-#relics button{flex:1;align-self:stretch;padding:15px 10px;font:14px/1.5 system-ui}
-#relics span{display:block;color:var(--gem);font-size:36px}
-#relics small{margin:4px auto}
-[hidden]{display:none!important}
-</style>
-<canvas id="view"></canvas><canvas id="ink"></canvas>
-<header><div class="panel"><span id="hp"></span><span id="mana"></span><div id="meter"><div id="fill"></div></div></div>
-<h1>✦ Moonfall Keep ✦<small id="status">SANDBOX</small></h1>
-<nav><button id="mode">Survival</button><button id="help">? </button><button id="reset" title="Reset (R)">↻</button></nav></header>
-<nav class="tools"><button id="fly">G · Fly</button><button id="time">T · Freeze</button></nav>
-<nav class="tools right"><button id="save" title="Replace your browser save">Save</button><button id="load" title="Restore your browser save">Load</button></nav>
-<div id="perf" hidden style="position:absolute;left:2%;top:calc(3% + 120px);background:#181029ce;padding:6px;font:12px monospace;pointer-events:none"></div>
-<div id="message"></div>
-<footer><div id="hint"></div>
-<button style="--color:#ff9952"><b>╱</b>Fireball</button>
-<button style="--color:#7beaff"><b>∧</b>Ice Wall</button>
-<button style="--color:#d1a2ff"><b>○</b>Vortex</button>
-<button style="--color:#fff481"><b>Z</b>Bolt</button>
-<button style="--color:#ff8069"><b>∨</b>Meteor</button><button style="--color:#a4ccff" title="Draw two loops"><b>◎</b>Tornado</button></footer>
-<dialog><strong>Moonfall Keep · 3D</strong>
-<p>WASD move · Space double jump<br>G flight · Space up · Shift down · V blink<br>Right-drag to orbit · Scroll to zoom</p>
-<p>Click to cast or draw a rune. Bigger strokes cost more and hit harder.</p>
-<p>F binds the selected spell to your next cast.<br>E grab / throw · Scroll reach · Q rotate · X drop<br>R reset · P performance</p>
-<p>Draw two loops for a moving tornado.<br>T freezes time. B arranges loose rubble for a volley. T releases it.</p>
-<p>Ice bridges water and puts out fires. Bolt electrifies connected pools.</p>
-<p>Save replaces one slot in this browser. Load restores it.</p><button>Resume</button></dialog>
+<link rel="stylesheet" href="game.css">
+<canvas id="view" aria-label="Moonfall Keep arena"></canvas><canvas id="ink" aria-hidden="true"></canvas>
+<header>
+ <div class="vitals">
+  <div class="crest" data-icon="moon"></div>
+  <div class="stats">
+   <div id="hp" aria-label="Health"></div>
+   <div class="mp"><span>Mana</span><strong id="mana"></strong></div>
+   <div id="meter"><div id="fill"></div><div id="spend"></div></div>
+  </div>
+ </div>
+ <div class="title">
+  <h1>Moonfall Keep</h1>
+  <div class="subtitle"><span id="status">Sandbox</span></div>
+ </div>
+ <nav class="main" aria-label="Game">
+  <button id="mode" title="Change mode and restart"></button>
+  <div class="tray">
+   <button id="reset" data-icon="reset" aria-label="Restart" title="Restart (R)"></button>
+   <button id="sound" data-icon="sound" aria-label="Sound" title="Toggle sound (M)"></button>
+   <button id="help" data-icon="help" aria-label="Guide and settings" title="Guide and settings (H)"></button>
+  </div>
+ </nav>
+</header>
+<nav class="tools" aria-label="Powers">
+ <button id="fly"><kbd>G</kbd><span data-icon="fly"></span><span>Fly</span></button>
+ <button id="time"><kbd>T</kbd><span data-icon="time"></span><span>Freeze</span></button>
+</nav>
+<nav class="tools right" aria-label="Browser save">
+ <button id="save" title="Save the current world in this browser"><span data-icon="save"></span> Save</button>
+ <button id="load" title="Restore your saved world"><span data-icon="load"></span> Load</button>
+</nav>
+<div id="perf" hidden></div>
+<div id="message" role="status"></div>
+<div id="runStats"></div>
+<div id="damage"></div>
+<footer>
+ <div id="casting" hidden></div>
+ <div id="spells" role="group" aria-label="Select spell"></div>
+ <div id="hint"></div>
+</footer>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <div class="eyebrow">Moonfall Keep</div>
+ <h2 id="guideTitle">Field guide</h2>
+ <div class="grid">
+  <section><h3>Move</h3>
+   <p><kbd>WASD</kbd> Walk &nbsp; <kbd>Space</kbd> Double jump</p>
+   <p><kbd>G</kbd> Fly &nbsp; <kbd>Space</kbd> Up &nbsp; <kbd>Shift</kbd> Down</p>
+   <p><kbd>V</kbd> Blink &nbsp; <kbd>R</kbd> Restart</p>
+   <p>Right-drag to orbit · Scroll to zoom</p>
+  </section>
+  <section><h3>Shape the keep</h3>
+   <p><kbd>E</kbd> Grab or throw &nbsp; <kbd>Q</kbd> Rotate</p>
+   <p><kbd>X</kbd> Drop · Scroll to change reach</p>
+   <p><kbd>T</kbd> Freeze or resume time</p>
+   <p><kbd>B</kbd> Gather rubble &nbsp; <kbd>T</kbd> Fire volley</p>
+  </section>
+ </div>
+ <section class="castingTips">
+  <h3>Cast</h3>
+  <p>Click to cast or draw a rune. Larger runes hit harder. <kbd>F</kbd> fuses the selected spell with your next cast.</p>
+  <div id="runes"></div>
+  <p id="modeGuide"></p>
+ </section>
+ <div class="options">
+  <label>Graphics <select id="quality" aria-label="Graphics quality"><option value="low">Low</option><option value="default">Balanced</option><option value="high">High</option></select></label>
+  <label><input type="checkbox" id="shake" checked> Screen shake</label>
+  <label><input type="checkbox" id="audio" checked> Sound</label>
+ </div>
+ <div class="bottom"><span>H Guide &nbsp; · &nbsp; P Stats &nbsp; · &nbsp; M Mute</span><button class="primary" autofocus id="resume">Resume</button></div>
+</dialog>
 <dialog id="reward" aria-labelledby="gift">
  <div id="cleared"></div><h2 id="gift">Choose a relic</h2>
  <div id="tally"></div><div id="relics"></div>
@@ -77,6 +87,9 @@ dialog button{display:block;margin:auto}
  <button id="leave">Sandbox</button>
 </dialog>
 <script src="vendor/build/three.min.js"></script>
+<script src="icons.js"></script>
+<script src="interface.js"></script>
+<script src="audio.js"></script>
 <script src="scenery.js"></script>
 <script src="lighting.js"></script>
 <script src="effects.js"></script>

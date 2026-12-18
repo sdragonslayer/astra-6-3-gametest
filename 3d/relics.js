@@ -15,6 +15,7 @@ const rank=k=>run.ranks[k]||0
 const maxHearts=()=>5+rank('heart')
 const recordKey='moonfall3d.record.v1'
 function resetRun(){
+ inspecting=null
  run.ranks={};run.score=run.kills=run.blocks=0
  try{run.best=Number(localStorage.getItem(recordKey))||0}catch{}
  for(const id of ['#reward','#defeat'])if($(id).open)$(id).close()
@@ -35,6 +36,7 @@ function record(points){
  try{localStorage.setItem(recordKey,String(run.best))}catch{}
 }
 function loseRun(){
+ cue('defeat')
  keys.clear();stroke=orbit=null
  $('#finalWave').textContent='Wave '+wave+'  ·  '+run.kills+' defeated'
  $('#finalScore').textContent=run.score+' points  ·  Best '+run.best
@@ -52,6 +54,7 @@ function takeRelic(key){
  spawn()
 }
 function grantReward(){
+ cue('wave')
  delay=0;embersInFlight.length=0;keys.clear();stroke=orbit=null
  record(wave*100)
  const list=$('#relics')
@@ -78,7 +81,7 @@ function bindSurvival(){
  $('#reward').oncancel=e=>e.preventDefault()
  $('#defeat').oncancel=e=>e.preventDefault()
  $('#retry').onclick=reset
- $('#leave').onclick=()=>$('#mode').click()
+ $('#leave').onclick=()=>{mode=false;reset()}
  $('#continue').onclick=()=>takeRelic(null)
 }
 function paused(){

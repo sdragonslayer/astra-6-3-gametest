@@ -174,6 +174,7 @@ function advanceChunks(dt) {
     if (!collision) continue
     if (b.thrown) burst(collision.p,Math.min(5,1.3+Math.cbrt(blocks.length)*.68))
     const violent=b.thrown||v.length()>17
+    if(violent&&!b.thrown)cue('shatter',collision.p)
     settle(b,violent)
     for (let i=0;i<blocks.length;i++) {
       const [x,y,z,color]=blocks[i]

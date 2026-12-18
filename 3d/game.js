@@ -14,8 +14,10 @@ const renderer=new T.WebGLRenderer({canvas:view,context:ctx})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.08,170)
 function resize(){
  ink.width=innerWidth;ink.height=innerHeight
+ const limits={low:[.75,880],default:[1,1440],high:[Math.min(devicePixelRatio,1.6),2200]}
+ const [ratio,width]=limits[preferences.quality]
+ renderer.setPixelRatio(Math.min(ratio,width/innerWidth))
  renderer.setSize(innerWidth,innerHeight)
- renderer.setPixelRatio(Math.min(1,1350/innerWidth))
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 window.onresize=resize;resize()
@@ -157,8 +159,7 @@ mesh(scene,cube,0x403445,0,-1.56,0,46,1,46)
 const keys=new Set(),velocity=new V(),mouse=new T.Vector2(),debris=[],attacks=[],storms=[],mobs=[]
 let yaw=0,pitch=.31,zoom=8,mana=100,hp=5,jumps=1,mode=false,wave=0,immune=0,delay=0
 let stroke=null,orbit=null,selected=0,rune=null,held=null,clock=0,started=false
-const buttons=[...document.querySelectorAll('footer button')],dialog=$('dialog')
-const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor','Tornado'],colors=[0xff792f,0x7beaff,0xc383ff,0xfff173,0xff5433,0xa1c7ff]
+const buttons=makeSpellbar(),dialog=$('#guide')
 function clear(o){
  scene.remove(o)
  if(o.isInstancedMesh){o.dispose();o.material.dispose()}
@@ -170,7 +171,7 @@ function reset(){
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
  started=false;stroke=orbit=rune=held=null;select(0)
- $('#message').textContent=''
+ setModeLabel();$('#message').textContent=''
  if(mode)spawn()
 }
 function walk(dt){
@@ -214,7 +215,7 @@ function follow(){
  }
  hero.visible=length>1.35
  camera.position.copy(focus).addScaledVector(dir,length)
- if(shock>0){
+ if(shock>0&&preferences.shake){
   camera.position.x+=shock*Math.sin(clock*112)
   camera.position.y+=shock*Math.sin(clock*177)
  }
@@ -289,6 +290,7 @@ function hit(m,damage=1){
  }
 }
 function burst(p,r,kind){
+ cue('impact',p)
  pulse(p,kind?0xff9540:0xffc46a,r*1.35,.6,r*.067)
  if(kind)heatImpact(p,r,kind==='meteor')
  else breakArea(p,r)
@@ -410,7 +412,11 @@ function update(dt){
  tickSurvival(dt)
 }
 function select(i){
- selected=i;buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
+ selected=i
+ buttons.forEach((b,j)=>{
+  b.classList.toggle('active',j===i)
+  b.setAttribute('aria-pressed',String(j===i))
+ })
 }
 function gesture(){
  if(!stroke)return [selected,mouse.x,mouse.y,1]
@@ -439,28 +445,31 @@ function gesture(){
  }
  return [0,b.x,b.y,power]
 }
-const cost=(i,p)=>Math.round([10,20,25,18,35,40][i]*p)+(rune===null?0:15)
+const cost=(i,p)=>Math.round(spellbook[i].cost*p)+(rune===null?0:15)
 function cast(){
  const [i,x,y,p]=gesture(),n=cost(i,p)
- if(mana<n||!hp)return
+ if(!hp)return
+ if(mana<n){cue('empty');notifyWorld('Need '+Math.ceil(n-mana)+' more mana');return}
  started=true;mana-=n
  const point=aim(x,y)
+ cue(spellbook[i].icon)
  beginCast(point,i)
  if(rune!==null&&rune!==i)spell(rune,point,p)
  spell(i,point,rune===i?p*1.55:p);rune=null
 }
-buttons.forEach((b,i)=>b.onclick=()=>select(i))
-$('#mode').onclick=()=>{mode=!mode;$('#mode').textContent=mode?'Sandbox':'Survival';reset()}
+$('#mode').onclick=()=>{mode=!mode;reset()}
 $('#reset').onclick=reset
-$('#help').onclick=()=>{keys.clear();stroke=orbit=null;dialog.showModal()}
-$('dialog button').onclick=()=>dialog.close()
+$('#help').onclick=openGuide
+$('#resume').onclick=()=>dialog.close()
 window.onkeydown=e=>{
  if(e.repeat)return
  if($('#defeat').open&&e.code==='KeyR')return reset()
+ if(dialog.open&&e.code==='KeyH')return dialog.close()
  if(paused())return
+ if(e.code==='KeyM')return $('#sound').click()
  if(e.code==='Space')e.preventDefault()
  if(e.code==='KeyR')return reset()
- if(e.code==='KeyH'||e.code==='Escape')return $('#help').click()
+ if(e.code==='KeyH'||e.code==='Escape'){e.preventDefault?.();return openGuide()}
  if(!hp)return
  keys.add(e.code)
  if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))started=true
@@ -468,14 +477,14 @@ window.onkeydown=e=>{
  if(e.code==='KeyV')blink()
  if(e.code==='KeyG')$('#fly').click()
  if(e.code==='Space'&&!flying&&jumps>0){jumps--;velocity.y=9}
- if(e.code==='KeyF')rune=rune===null?selected:null
+ if(e.code==='KeyF'){rune=rune===null?selected:null;cue(rune===null?'page':'fuse')}
  if(e.code==='KeyE')lift()
  if(e.code==='KeyT')toggleTime()
  if(e.code==='KeyB')arrange()
  if(e.code==='KeyX')dropHeld()
 }
 window.onkeyup=e=>keys.delete(e.code)
-window.onblur=()=>{stroke=orbit=null;keys.clear()}
+window.onblur=()=>{stroke=orbit=null;keys.clear();if(mode&&hp&&started&&!paused())openGuide()}
 view.oncontextmenu=e=>e.preventDefault()
 view.onwheel=e=>{if(held){reach=clamp(reach+e.deltaY*.012,3,42);return}zoom=clamp(zoom+e.deltaY*.012,3,15)}
 view.onpointerdown=e=>{
@@ -503,30 +512,20 @@ function hud(){
  const track=lightingPass()
  renderPulses(track);drawCombat();finishLighting();finishEffects()
  const [i,x,y,p]=gesture(),price=cost(i,p)
- marker.visible=!held&&!orbit&&hp>0
+ marker.visible=!held&&!orbit&&hp>0&&inspecting===null
  marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)
  marker.quaternion.setFromUnitVectors(new V(0,0,1),aimNormal)
- marker.scale.setScalar([2.35,2,3.4,1.5,4,2.1][i]*p)
+ marker.scale.setScalar(spellbook[i].radius*p*(rune===i?1.55:1))
  marker.material.color.setHex(mana<price?0xff1234:colors[i])
  pen.clearRect(0,0,ink.width,ink.height);showThreats()
  pen.lineWidth=2;pen.strokeStyle=mana<price?'#ff4359':'#fff6c4';pen.shadowColor='#3b1b56';pen.shadowBlur=5
  if(stroke){pen.beginPath();for(const v of stroke)pen.lineTo(v.x,v.y);pen.stroke()}
- if(!orbit){pen.beginPath();pen.arc(x,y,6,0,TAU);pen.stroke()}
- $('#fly').classList.toggle('active',flying)
- $('#time').classList.toggle('active',frozen)
- $('#fly').textContent=flying?'G · Land':'G · Fly'
- $('#time').textContent=frozen?'T · Resume':'T · Freeze'
- $('#hp').textContent='♥'.repeat(hp)+'♡'.repeat(maxHearts()-hp)
- $('#mana').textContent=Math.floor(mana)+' MP'
- $('#fill').style.width=mana+'%'
- $('#status').textContent=mode?'WAVE '+wave+' · '+mobs.length+' LEFT · '+run.score+' PTS':'SANDBOX'
- if(frozen)$('#status').textContent='TIME FROZEN · T RESUME'
- if(flying)$('#status').textContent+=' · FLIGHT'
- $('#hint').textContent=held?'E throw · Scroll reach · Q rotate · X drop':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':frozen?'B arrange rubble · E queue throw · T release':flying?'Space up · Shift down · Right-drag orbit · E grab':'WASD move · Right-drag orbit · Draw or click · E grab · F fuse'
+ if(!orbit&&inspecting===null){pen.beginPath();pen.arc(x,y,6,0,TAU);pen.stroke()}
+ paintMeters(i,price)
 }
 initLighting()
 initEffects()
-bindWorld();bindSurvival()
+bindWorld();bindSurvival();bindPreferences()
 $('#fly').onclick=()=>{if(hp&&!dialog.open){started=true;flying=!flying;velocity.y=flying?4:0}}
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
 mouse.set(innerWidth*.5,innerHeight*.47)

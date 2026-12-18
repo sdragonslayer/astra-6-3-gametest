@@ -67,7 +67,7 @@ function lift(){
   held.v.copy(ray.direction).multiplyScalar(32/(1+Math.sqrt(mass)*.055))
   if(held.blocks)held.spin=keys.has('KeyQ')?1.4:0
   if(held.blocks)held.o.material.emissive.set(0)
-  held.thrown=true;held=null;return
+  held.thrown=true;held=null;cue('fire');return
  }
  const distance=aimTile?ray.origin.distanceTo(new V(aimTile.x,aimTile.y+.5,aimTile.z)):Infinity
  const intersection=pick.intersectObjects(chunks.map(b=>b.o),false)[0]
@@ -75,6 +75,7 @@ function lift(){
  if(!held)held=debris.find(b=>b.solid&&ray.distanceToPoint(b.o.position)<.65&&ray.origin.distanceTo(b.o.position)<distance)
  if(!held&&aimTile)grabSection(aimTile)
  if(held){
+  cue('grab')
   // Pull far enough from the facade that a newly lifted section can rotate.
   const clearance=held.blocks?held.o.boundingSphere.radius+3:3
   reach=clamp(ray.origin.distanceTo(held.o.position)-clearance,zoom+2,34)
@@ -164,6 +165,7 @@ function updateTornados(dt){
 }
 function toggleTime(){
  frozen=!frozen
+ cue(frozen?'freeze':'thaw')
  document.body.classList.toggle('frozen',frozen)
  if(!frozen)for(const b of debris)b.arranged=false
 }
@@ -195,6 +197,7 @@ function blink(){
   end.set(x,pos.y,z)
  }
  if(!steps)return
+ cue('blink')
  pulse(pos,0x72defe,1.7,.38);pulse(end,0xa089fe,1.8,.36)
  mana-=12;started=true
  if(rank('step'))for(const m of mobs){
