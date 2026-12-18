@@ -122,11 +122,10 @@ const tornados=[]
 function tornado(p,power=1){
  const o=group(),v=new V(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(4.8)
  o.position.set(clamp(p.x,-21,21),0,clamp(p.z,-21,21))
- for(let j=0;j<18;j++){
-  const y=j*.73,r=(.7+y*.28)*power
-  const a=mesh(o,hoop,j%3?0xafa3ff:0xe8eaff,.35*Math.sin(y),y,.35*Math.cos(y),r,r,1,false)
-  a.rotation.set(Math.PI/2+.15,y,0,'YXZ')
- }
+ const wind=new T.Mesh(twistGeometry,windSurface)
+ wind.scale.set(4.6*power,13,4.6*power);wind.frustumCulled=false
+ o.add(wind)
+ pulse(o.position,0x91bcff,3*power,.72,.13)
  tornados.push({o,v,life:8,pulse:0,power})
 }
 function updateTornados(dt){
@@ -134,7 +133,7 @@ function updateTornados(dt){
   const s=tornados[i],center=s.o.position
   s.life-=dt;s.pulse-=dt
   if(s.life<=0){clear(s.o);tornados.splice(i,1);continue}
-  center.addScaledVector(s.v,dt);s.o.rotation.y+=dt*6
+  center.addScaledVector(s.v,dt);s.o.rotation.y+=dt*1.24
   for(const axis of ['x','z'])if(Math.abs(center[axis])>21){
    center[axis]=clamp(center[axis],-21,21);s.v[axis]*=-1
   }
@@ -196,6 +195,7 @@ function blink(){
   end.set(x,pos.y,z)
  }
  if(!steps)return
+ pulse(pos,0x72defe,1.7,.38);pulse(end,0xa089fe,1.8,.36)
  mana-=12;started=true
  for(let i=0;i<=steps;i+=2){
   const p=pos.clone().lerp(end,i/steps)

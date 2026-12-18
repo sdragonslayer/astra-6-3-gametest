@@ -1,10 +1,6 @@
 'use strict'
 function createVortex(p,power){
   const o=group();o.position.copy(p);o.position.y+=1.3
-  for(let n=0;n<6;n++){
-   const ring=mesh(o,hoop,0xc59aff,0,n*.65-1.4,0,(.85+n*.55)*power, (.85+n*.55)*power,1,false)
-   ring.rotation.set(Math.PI/2+.28,n*.35,0)
-  }
   storms.push({o,life:2.2,r:6*power})
 
 }
@@ -46,27 +42,11 @@ function mesh(parent,geo,color,x,y,z,w,h=w,d=w,lit=true){
  const o=new T.Mesh(geo,mats.get(key))
  o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o
 }
-const hemi=new T.HemisphereLight(0xffe6fa,0xb292da,1.6)
-const sun=new T.DirectionalLight(0xffcca0,2.1);sun.position.set(-20,28,-12)
+const hemi=new T.HemisphereLight(0xb3c6ff,0xa377ca,1.43)
+const sun=new T.DirectionalLight(0xffcb92,2.55);sun.position.set(-24,21,-18)
 scene.add(hemi,sun)
-scene.fog=new T.FogExp2(0xc477a1,.017)
-const sky=new T.Mesh(new T.SphereGeometry(130,48,24),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,
- vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 v;
- void main(){
- vec3 n=normalize(v);
- vec3 c=mix(vec3(1.,.59,.39),vec3(.56,.27,.59),smoothstep(-.04,.25,n.y));
- c=mix(c,vec3(.12,.08,.31),smoothstep(.11,.53,n.y));
- float d=distance(n,normalize(vec3(.146,.19,-1.)));
- c+=vec3(.36,.21,.08)*exp(-d*9.);
- if(d<.066)c=vec3(1.,.94,.72);
- vec2 uv=vec2(atan(n.z,n.x),n.y)*115.;
- float star=fract(sin(dot(floor(uv),vec2(31.7,19.9)))*4375.);
- if(star>.975&&length(fract(uv)-.5)<.10&&n.y>.09)c+=.68;
- gl_FragColor=vec4(c,1.);
- }`
-}))
+scene.fog=new T.FogExp2(0x875688,.018)
+const sky=skyDome()
 scene.add(sky)
 const dummy=new T.Object3D()
 function batch(geo,count){
@@ -78,67 +58,43 @@ function instance(o,color,x,y,z,w,h,d,angle=0){
  dummy.position.set(x,y,z);dummy.rotation.set(0,angle,0);dummy.scale.set(w,h,d);dummy.updateMatrix()
  o.setMatrixAt(o.count,dummy.matrix);o.setColorAt(o.count++,new T.Color(color))
 }
-const trees=batch(cone,750),trunks=batch(cube,400)
-for(let i=0;i<95;i++){
- const a=i*2.4,r=48+random()*36
- instance(trees,0x53436b,Math.sin(a)*r,0,Math.cos(a)*r,24,13+random()*30,24,a)
-}
-for(let i=0;i<155;i++){
- const a=random()*TAU,r=(24+random()*11)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)))
- const x=r*Math.sin(a),z=r*Math.cos(a),h=3+random()*9
- instance(trunks,0x44324c,x,1,z,.55,4,.55)
- for(let j=0;j<3;j++)instance(trees,[0x1a3542,0x205050,0x30645a][j],x,h*(.35+j*.2),z,h*(.48-j*.09),h*.6,h*(.48-j*.09),a)
-}
+landscape()
 const shadowMat=new T.MeshBasicMaterial({color:0x21112e,transparent:true,opacity:.42,depthWrite:false})
 function shadow(){
  const o=new T.Mesh(cylinder,shadowMat);o.scale.set(1.35,.012,.85);scene.add(o);return o
 }
-const hero=group(),shade=shadow(),pos=hero.position
-const robe=new T.CylinderGeometry(.28,.54,.94,10)
-mesh(hero,robe,0x5325a5,0,.66,0,1)
-mesh(hero,cylinder,0xffb450,0,.23,0,1.06,.065,1.06)
-mesh(hero,round,0x1a1129,0,1.32,0,.77)
-mesh(hero,cylinder,0xb44397,0,1.07,0,.85,.18,.85)
-const scarf=mesh(hero,cube,0xd73a76,-.22,.86,.41,.21,.66,.07)
-scarf.rotation.z=-.24
-const feet=[]
-for(const s of [-1,1]){
- feet.push(mesh(hero,cube,0x281638,s*.21,.12,0,.25,.25,.38))
- mesh(hero,ball,0x8144ca,s*.42,.89,0,.4,.58,.46)
- mesh(hero,cube,0xffeb7c,s*.115,1.32,-.36,.06,.12,.04,false)
-}
-const hat=group(hero);hat.position.y=1.55;hat.rotation.z=.09
-mesh(hat,cylinder,0x6428ae,0,0,0,1.55,.105,1.55)
-mesh(hat,cone,0x7138c0,0,.51,0,1.08,1.1,1.08).rotation.z=.16
-mesh(hat,cylinder,0xf0a03a,0,.16,0,.935,.116,.935)
-mesh(hat,cone,0x914cd5,-.19,.91,0,.31,.48,.31).rotation.z=.79
-mesh(hero,cylinder,0x6f3e2a,.61,.81,0,.08,1.55,.08)
-mesh(hero,cylinder,0xffc463,.61,1.5,0,.17,.15,.17)
-const gem=mesh(hero,ball,0x74ffff,.61,1.77,0,.31,.46,.31,false)
-const glow=new T.PointLight(0x46eaff,3,3)
-gem.add(glow)
+const actor=wizardModel()
+const {hero,gem}=actor,shade=shadow(),pos=hero.position
 const details=batch(cube,8000)
 const grass=batch(cone,5500)
 const lights=batch(ball,500)
 const tiles=new Map(),walls=batch(cube,12000),pick=new T.Raycaster()
+const styles=styleBlocks()
 let dirty=true
 function rebuild(){
+ collectLamps()
  walls.count=details.count=grass.count=lights.count=0
  const savedSeed=seed
  for(const b of tiles.values()){
   const {x,y,z,type}=b
   const color=new T.Color(b.color)
+  const tex=surface(b)
+  baseShading(b,color)
+  styles.setXYZ(walls.count,tex,tex===13?1:0,warmthAt(x,y+.85,z))
+  decorate(b)
   if(y===-1){
    seed=(b.id+7001)*3181
    let dark=1
-   for(let i=1;i<=6;i++)if(at(x-i, i-1,z-i)){dark=.62;break}
-   if(at(x,0,z)||at(x,0,z-1)||at(x-1,0,z))dark*=.7
+   if(!shadowsEnabled)for(let i=1;i<=13;i++)if(at(x-i,i-1,z-Math.round(i*.75))){dark=.6;break}
+   if(at(x,0,z)||at(x,0,z-1)||at(x-1,0,z)||at(x,0,z+1)||at(x+1,0,z))dark*=.68
+   if(tex===8)color.multiply(new T.Color(.64,1.18,1.35))
+   else color.multiply(new T.Color(.76,.94,1.14))
    color.multiplyScalar(dark)
    if(Math.abs(x)>3&&Math.abs(z)>3&&Math.hypot(x,z)>=8&&!at(x,0,z)&&random()<.45){
     for(let j=0;j<3;j++)instance(grass,j?0x659348:0x95af57,x+random()-.5,.1,z+random()-.5,.14,random()*.34+.17,.15)
     if(random()<.15)instance(lights,0xffce61,x,.25,z,.14,.15,.14)
    }
-   if(Math.abs(x)===3&&Math.abs(z)>7)instance(details,0xe1ae62,x,.006,z,.07,.01,.79)
+   inlaidPath(b)
   }
   if(type==='rubble'){
    instance(details,0x524252,x+.12,y+.94,z-.09,.69,.18,.55,.24)
@@ -151,15 +107,11 @@ function rebuild(){
    }
    for(let j of [-.25,0,.25])instance(details,0x84402e,x+j,y+.5,z,.025,.8,1.01)
   }
-  if(type==='stone'&&b.color===0xffb653){
-   instance(lights,0xffe299,x,y+.5,z,1.36,1.17,1.36)
-   instance(details,0x563145,x,y+.5,z,.09,1,1.44)
-   instance(details,0x563145,x,y+.5,z,1.44,1,.09)
-  }
-  if(type==='stone'&&(y===3||y===6)&&!at(x,y+1,z))instance(details,0xb39aad,x,y+.94,z,1.11,.15,1.11)
-  instance(walls,color,x,y+.5,z,.992,.996,.992)
+  if(at(x,y+1,z)&&at(x,y-1,z)&&at(x+1,y,z)&&at(x-1,y,z)&&at(x,y,z+1)&&at(x,y,z-1))continue
+  instance(walls,color,x,y+.5,z,1,1,1)
  }
  for(const o of [walls,details,grass,lights])if(o.count)o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true
+ styles.needsUpdate=true
  seed=savedSeed;dirty=false
 }
 const stones=[0x655779,0x746583,0x82728c,0x625677,0x79698b]
@@ -204,6 +156,7 @@ function build(){
   put(x,0,z,0xb36c39,'wood')
   if(!(x%2))put(x,1,z,0xdb8c41,'wood')
  }
+ addLandmarks()
  carvePools()
  rebuild()
 }
@@ -214,10 +167,13 @@ let yaw=0,pitch=.31,zoom=8,mana=100,hp=5,jumps=1,mode=false,wave=0,immune=0,dela
 let stroke=null,orbit=null,selected=0,rune=null,held=null,clock=0,started=false
 const buttons=[...document.querySelectorAll('footer button')],dialog=$('dialog')
 const names=['Fireball','Ice Wall','Vortex','Bolt','Meteor','Tornado'],colors=[0xff792f,0x7beaff,0xc383ff,0xfff173,0xff5433,0xa1c7ff]
-const clear=o=>scene.remove(o)
+function clear(o){
+ scene.remove(o)
+ if(o.isInstancedMesh){o.dispose();o.material.dispose()}
+}
 function empty(arr){for(const a of arr)if(a.o.parent)clear(a.o);arr.length=0}
 function reset(){
- resetPowers();resetMaterials()
+ resetPowers();resetMaterials();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
@@ -235,7 +191,6 @@ function spawn(){
 function walk(dt){
  const dir=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW'))
  dir.normalize().applyAxisAngle(new V(0,1,0),yaw)
- if(dir.lengthSq())hero.rotation.y=Math.atan2(-dir.x,-dir.z)
  if(flying){
   const rise=Number(keys.has('Space'))-Number(keys.has('ShiftLeft')||keys.has('ShiftRight'))
   velocity.y+=(rise*10-velocity.y)*dt*14
@@ -262,12 +217,7 @@ function walk(dt){
   velocity.y=0
  }else pos.y=Math.min(y,32)
  shade.position.set(pos.x,floorY(pos.x,pos.z,pos.y+.15)+.02,pos.z)
- const stride=Math.min(1,Math.hypot(velocity.x,velocity.z)/7)
- feet[0].position.z=Math.sin(clock*15)*.22*stride
- feet[1].position.z=-feet[0].position.z
- scarf.rotation.x=-.18-stride*.7+Math.sin(clock*8)*.14
- hat.rotation.z=.09+Math.sin(clock*15)*stride*.045
- gem.rotation.y+=dt*3
+ animateWizard(dt,dir)
 }
 function follow(){
  const focus=pos.clone().add(new V(0,1.3+Math.min(2.45,zoom*.245)*Math.cos(pitch),0))
@@ -278,7 +228,12 @@ function follow(){
   if(at(v.x,v.y,v.z)){length=Math.max(.4,d-.32);break}
  }
  hero.visible=length>1.35
- camera.position.copy(focus).addScaledVector(dir,length);camera.lookAt(focus)
+ camera.position.copy(focus).addScaledVector(dir,length)
+ if(shock>0){
+  camera.position.x+=shock*Math.sin(clock*112)
+  camera.position.y+=shock*Math.sin(clock*177)
+ }
+ camera.lookAt(focus)
  camera.updateMatrixWorld();sky.position.copy(camera.position)
 }
 let aimNormal=new V(0,1,0)
@@ -340,6 +295,7 @@ function hit(m){
  if(--m.hp<=0){clear(m.o);mana=Math.min(100,mana+6)}
 }
 function burst(p,r,kind){
+ pulse(p,kind?0xff9540:0xffc46a,r*1.35,.6,r*.067)
  if(kind)heatImpact(p,r,kind==='meteor')
  else breakArea(p,r)
  for(const m of mobs)if(m.o.position.distanceTo(p)<r+1)hit(m)
@@ -353,6 +309,7 @@ function burst(p,r,kind){
 const hoop=new T.TorusGeometry(1,.025,5,40)
 function spell(i,p,power){
  if(i===5)return tornado(p,power)
+ if(i===1||i===2)pulse(p,colors[i],3.7*power,.65)
  const x=Math.round(p.x),z=Math.round(p.z)
  if(i===0||i===4){
   const meteor=i===4, start=meteor?p.clone().add(new V(0,21,0)):pos.clone().add(new V(0,1.5,0))
@@ -391,23 +348,12 @@ function spell(i,p,power){
    if(distance(pool[0])>7*power)break
    const m=pool.shift();hit(m);path.push(m.o.position.clone())
   }
-  const o=group()
-  for(let j=1;j<path.length;j++){
-   let prev=path[j-1]
-   for(let k=1;k<=9;k++){
-    const end=path[j-1].clone().lerp(path[j],k/9)
-    if(k<9)end.x+=random()*1.4-.7
-    const mid=end.clone().lerp(prev,.5)
-    const line=mesh(o,cube,0xfffaac,mid.x,mid.y,mid.z,.13,.13,prev.distanceTo(end)+.08,false)
-    line.lookAt(end);prev=end
-   }
-  }
-  storms.push({o,life:.28,r:0})
+  flashChain(path)
  }
 }
 
 function update(dt){
- clock+=dt
+ clock+=dt;updateEffects(dt)
  if(!frozen)immune-=dt
  mana=Math.min(100,mana+dt*13)
  walk(dt);steerHeld(dt)
@@ -515,6 +461,7 @@ function cast(){
  if(mana<n||!hp)return
  started=true;mana-=n
  const point=aim(x,y)
+ beginCast(point,i)
  if(rune!==null&&rune!==i)spell(rune,point,p)
  spell(i,point,rune===i?p*1.55:p);rune=null
 }
@@ -566,7 +513,9 @@ view.onpointerup=e=>{
 const marker=mesh(scene,hoop,0xffffff,0,0,0,1,1,1,false)
 marker.rotation.x=Math.PI/2
 function hud(){
- drawDebris();drawMaterials()
+ animateCloth();drawDebris();drawMaterials();sky.material.uniforms.time.value=materialTime
+ const track=lightingPass()
+ renderPulses(track);finishLighting();finishEffects()
  const [i,x,y,p]=gesture(),price=cost(i,p)
  marker.visible=!held&&!orbit&&hp>0
  marker.position.copy(aim(x,y));marker.position.addScaledVector(aimNormal,.055)
@@ -589,6 +538,8 @@ function hud(){
  if(flying)$('#status').textContent+=' · FLIGHT'
  $('#hint').textContent=held?'E throw · Scroll reach · Q rotate · X drop':stroke||rune!==null?(rune===null?'':names[rune]+' + ')+names[i]+' · '+price+' MP':frozen?'B arrange rubble · E queue throw · T release':flying?'Space up · Shift down · Right-drag orbit · E grab':'WASD move · Right-drag orbit · Draw or click · E grab · F fuse'
 }
+initLighting()
+initEffects()
 bindWorld()
 $('#fly').onclick=()=>{if(hp&&!dialog.open){flying=!flying;velocity.y=flying?4:0}}
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
@@ -610,4 +561,3 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 frame(last)
-
