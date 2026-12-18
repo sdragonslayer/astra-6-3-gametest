@@ -319,6 +319,33 @@ pos.set(12,0,8);keys.add('KeyW');tick(122);keys.clear()
 assert(pos.y===5&&pos.z<0,'walk into tower')
 saveIndex=0;arena=0;reset();tick(120)
 
+
+arena=2;reset();tick(120)
+const openCount=tiles.size
+onkeydown({code:'KeyC'})
+const spot=new V(0,0,1).project(camera)
+mouse.set((spot.x+1)*innerWidth/2,(1-spot.y)*innerHeight/2)
+$('#kit').children[6].click()
+assert(building&&proposal().valid,'tower footprint')
+editArena();tick(2,true)
+assert(tiles.size>openCount+90&&at(0,3,3)?.color===0xffb653,'build watchtower')
+const custom=JSON.parse(JSON.stringify(snapshot()))
+onkeydown({code:'KeyZ'})
+assert(tiles.size===openCount&&edits.length===0,'undo tower')
+restore(custom)
+assert(building&&blueprint.size===tiles.size&&brush===6,'load custom blueprint')
+onkeydown({code:'KeyC'})
+breakArea(new V(0,3,3),1.2);spell(7,new V(0,3,3),1);tick(120)
+assert(at(0,3,3)?.color===0xffb653,'mend custom build')
+reset();tick(120)
+toggleBuilding();brush=7;turn=2;editArena()
+assert(mobs[0]?.kind==='imp','place monster')
+undoBuilding();assert(!mobs.length,'undo monster')
+toggleBuilding();mode=true;reset();toggleBuilding()
+assert(!building,'survival excludes editor')
+mode=false;arena=0;reset();tick(120,true)
+assert(ctx.getError()===0,'game ready')
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`

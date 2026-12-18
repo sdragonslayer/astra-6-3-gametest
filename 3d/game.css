@@ -238,3 +238,15 @@ input[type="checkbox"]{accent-color:#efc986;width:15px;height:15px}
  .tools.right{gap:3px}
  .tools.right button{padding:4px;font-size:10px}
 }
+
+#kit{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#kit button{flex-direction:column;color:var(--cream);min-width:72px;font-size:12px;gap:5px}
+#kit svg{color:var(--ink)}
+#kit button.active{border-color:var(--ink);box-shadow:inset 0 0 16px #fff3}
+@media(max-width:820px){
+ #kit button{min-width:54px;font-size:11px;padding:7px}
+ .tools:not(.right) [data-icon]{display:none}
+}
+@media(max-width:550px){
+ .tools:not(.right){max-width:155px;flex-wrap:wrap}
+}

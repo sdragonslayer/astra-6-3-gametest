@@ -173,7 +173,7 @@ function clear(o){
 }
 function empty(arr){for(const a of arr)if(a.o.parent)clear(a.o);arr.length=0}
 function reset(){
- resetRun();resetWards();resetPowers();resetMaterials();resetSurvival();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
+ resetRun();resetKit();resetWards();resetPowers();resetMaterials();resetSurvival();castTimer=powerFlash=shock=pulses.length=0;hero.rotation.set(0,0,0)
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
@@ -357,7 +357,7 @@ function update(dt){
   if(mana===0)toggleTime()
  }else mana=Math.min(100,mana+dt*(13+4*rank('pearl')))
  walk(dt);steerHeld(dt)
- if(frozen)return
+ if(frozen||building)return
  protect(dt);rebuildSpell(dt);updateTornados(dt);advanceChunks(dt);tickMaterials(dt)
  for(const a of attacks)shotStep(a,dt)
  for(let i=attacks.length-1;i>=0;i--)if(attacks[i].done)attacks.splice(i,1)
@@ -477,6 +477,10 @@ window.onkeydown=e=>{
  if(!hp)return
  keys.add(e.code)
  if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))started=true
+ if(e.code==='KeyC')return toggleBuilding()
+ if(building&&e.code==='KeyQ')return rotateKit()
+ if(building&&e.code==='KeyZ')return undoBuilding()
+ if(building&&['KeyE','KeyF','KeyB'].includes(e.code))return
  if(e.code==='KeyP')$('#perf').hidden=!$('#perf').hidden
  if(e.code==='KeyV')blink()
  if(e.code==='KeyG')$('#fly').click()
@@ -495,6 +499,7 @@ view.onpointerdown=e=>{
  if(stroke||orbit||!hp)return
  view.setPointerCapture(e.pointerId);mouse.set(e.clientX,e.clientY)
  if(e.button===2)orbit=mouse.clone()
+ else if(!e.button&&building)editArena()
  else if(!e.button)stroke=[mouse.clone()]
 }
 view.onpointermove=e=>{
@@ -516,15 +521,17 @@ function hud(){
  const track=lightingPass()
  renderPulses(track);drawWards();drawCombat();drawEnchantments(track)
  const [i,x,y,p]=gesture(),price=cost(i,p)
- castPreview(i,x,y,p,price);tossPreview()
+ if(building)drawConstruction()
+ else{castPreview(i,x,y,p,price);tossPreview()}
  finishLighting();finishEffects()
  pen.clearRect(0,0,ink.width,ink.height);showThreats()
  drawCursor(i,x,y,price)
  paintMeters(i,price)
+ if(building)constructionHints()
 }
 initLighting()
 initEffects();initWards();initPreview()
-bindWorld();bindSurvival();bindPreferences();bindAtlas()
+bindWorld();bindSurvival();bindPreferences();bindAtlas();bindKit()
 $('#fly').onclick=()=>{if(hp&&!dialog.open){started=true;flying=!flying;velocity.y=flying?4:0}}
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
 mouse.set(innerWidth*.5,innerHeight*.47)

@@ -29,6 +29,7 @@
 </header>
 <nav class="tools" aria-label="Powers">
  <button id="fly"><kbd>G</kbd><span data-icon="fly"></span><span>Fly</span></button>
+ <button id="build"><kbd>C</kbd><span data-icon="build"></span><span>Build</span></button>
  <button id="time"><kbd>T</kbd><span data-icon="time"></span><span>Freeze</span></button>
 </nav>
 <nav class="tools right" aria-label="Browser save">
@@ -43,6 +44,7 @@
 <footer>
  <div id="casting" hidden></div>
  <div id="spells" role="group" aria-label="Select spell"></div>
+ <div id="kit" role="group" aria-label="Building pieces" hidden></div>
  <div id="hint"></div>
 </footer>
 <dialog id="guide" aria-labelledby="guideTitle">
@@ -102,6 +104,7 @@
 <script src="icons.js"></script>
 <script src="interface.js"></script>
 <script src="audio.js"></script>
+<script src="architect.js"></script>
 <script src="arenas.js"></script>
 <script src="scenery.js"></script>
 <script src="lighting.js"></script>

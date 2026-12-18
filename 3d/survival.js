@@ -97,7 +97,8 @@ function wound(from){
   run.blocks--;immune=1.1
   pulse(pos,0x6edfff,2.6,.65);return
  }
- hp--;immune=1.4;cue('hurt')
+ if(mode)hp--
+ immune=1.4;cue('hurt')
  const impulse=pos.clone().sub(from).setY(0).normalize().multiplyScalar(13)
  velocity.add(impulse);velocity.y=5.6
  pulse(pos,0xff4931,1.6,.42,.155)

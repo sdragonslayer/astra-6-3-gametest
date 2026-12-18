@@ -47,7 +47,7 @@ function textIfChanged(node,text){
 }
 function setModeLabel(){
  $('#mode').innerHTML=symbol(mode?'keep':'swords')+(mode?'Sandbox':'Survival')
- $('#modeGuide').textContent=mode?'Dodge orange warnings. Each cleared wave grants a relic. Frozen time drains 7 mana per second.':'Freeze water, electrify pools or ignite wood. Choose a save slot in Maps.'
+ $('#modeGuide').textContent=mode?'Dodge orange warnings. Each cleared wave grants a relic. Frozen time drains 7 mana per second.':'C to build · Z to undo · Q to rotate. Maps lets you choose a save slot.'
 }
 function changeQuality(){
  const quality=preferences.quality
@@ -99,7 +99,7 @@ function paintMeters(i,price){
   rankDisplay=display
   $('#runStats').innerHTML=Object.keys(run.ranks).map(k=>'<span style="color:'+relics[k].color+'">'+relics[k].mark+' '+rank(k)+'</span>').join('')
  }
- const status=mode?'Wave '+wave+' · '+mobs.filter(m=>m.hp>0).length+' left · '+run.score+' pts':'Sandbox'
+ const status=building?'Build mode':mode?'Wave '+wave+' · '+mobs.filter(m=>m.hp>0).length+' left · '+run.score+' pts':'Sandbox'
  textIfChanged($('#status'),frozen?'Time frozen'+(mode?' · −7 MP/s':''):status+(flying?' · Flight':'')+(ward?' · Ward '+Math.ceil(ward.life)+'s':''))
  for(const [id,on,title] of [['#fly',flying,flying?'Land':'Fly'],['#time',frozen,frozen?'Resume':'Freeze']]){
   const node=$(id)
@@ -112,10 +112,11 @@ function paintMeters(i,price){
   b.classList.toggle('low',mana<n)
   textIfChanged(b.querySelector('.price span'),String(n))
  })
- const hint=held?'hold':aimMob?'enemy'+aimMob.kind:frozen?'time':flying?'fly':mode&&!started?'survival':'base'
+ const hint=building?'build':held?'hold':aimMob?'enemy'+aimMob.kind:frozen?'time':flying?'fly':mode&&!started?'survival':'base'
  if(hint!==hintState){
   hintState=hint
   const line={
+   build:['Click|Place','Right-drag|Orbit','WASD|Move','G|Fly'],
    base:['WASD|Move','Right-drag|Orbit','Click|Cast','Drag|Draw','E|Grab','F|Fuse','H|Help'],
    enemy:[bestiary[aimMob?.kind]?.name+'|Target','E|Grab','Click|Cast','F|Fuse'],
    hold:['E|Throw','Scroll|Reach','Q|Rotate','X|Drop'],

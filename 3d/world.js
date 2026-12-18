@@ -24,6 +24,7 @@ function snapshot(){
   fires:[...fires],charges:[...chargedPools],materialTime,
   tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
   wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
+  plans:[...planChanges],building,brush,turn,
   arena,mode,wave,started,delay,clock,frozen,run:saveRun(),
   mobs:mobs.map(saveCreature),
   shots:embersInFlight.map(e=>[e.p.toArray(),e.v.toArray(),e.life,e.reflected]),
@@ -38,9 +39,11 @@ function restore(data){
  if(!data||!Array.isArray(data.tiles)||!data.wizard)throw Error('No saved world')
  arena=arenas[data.arena]?data.arena:0
  mode=false;reset()
+ restorePlan(data.plans)
  restoreRun(data.run)
  mode=data.mode;wave=data.wave;started=data.started;delay=data.delay;clock=data.clock
- setModeLabel()
+ building=!mode&&!!data.building;brush=data.brush||0;turn=data.turn||0
+ setModeLabel();showKit()
  const w=data.wizard
  pos.fromArray(w.p);velocity.fromArray(w.v);hero.rotation.y=w.angle
  hp=w.hp;mana=w.mana;jumps=w.jumps;immune=w.immune;flying=w.flying

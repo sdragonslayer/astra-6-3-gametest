@@ -76,7 +76,7 @@ function iceCells(p,power){
 }
 let aimPreview
 function initPreview(){
- aimPreview=batch(cube,80)
+ aimPreview=batch(cube,200)
  aimPreview.material.dispose()
  aimPreview.material=new T.MeshBasicMaterial({transparent:true,opacity:.21,depthWrite:false})
 }
