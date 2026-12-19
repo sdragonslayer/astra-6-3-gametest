@@ -346,6 +346,73 @@ assert(!building,'survival excludes editor')
 mode=false;arena=0;reset();tick(120,true)
 assert(ctx.getError()===0,'game ready')
 
+
+for(let a=0;a<spellbook.length;a++)for(let b=a;b<spellbook.length;b++){
+ assert(cost(a,1,b)===cost(b,1,a),'symmetric fusion cost')
+ assert(cost(a,1.5,b)<=100,'all fusions affordable on a full meter')
+}
+buttons[3].click();$('#fuse').click();tick(1)
+assert(rune===3&&!$('#recipe').hidden&&$('#recipe').textContent.includes('Pick'),'prompt for partner')
+buttons[5].click();tick(1)
+assert($('#recipe').textContent.includes('Thunder Tornado'),'fusion preview')
+mana=0;click(600,330)
+assert(rune===3&&!tornados.length,'low mana leaves fusion intact')
+mana=100;click(600,330)
+assert(tornados[0]?.element===3&&rune===null&&mana===100-cost(3,1,5),'one cast consumes fusion')
+onkeydown({code:'KeyF'});onkeydown({code:'Escape'})
+assert(rune===null&&!dialog.open,'cancel fusion')
+reset();tick(120)
+stroke=[[490,210],[620,226],[610,325],[478,313]].map(pair=>new T.Vector2(...pair))
+view.onpointerup({clientX:489,clientY:237})
+assert(ward&&ward.life>4&&stroke===null,'draw a tilted open Ward')
+reset();tick(120)
+
+
+const movePointer=(x,y,dx=0,dy=0)=>view.onpointermove({clientX:x*innerWidth,clientY:y*innerHeight,movementX:dx,movementY:dy,buttons:0})
+movePointer(.66,.5,100);tick(32)
+const pan=yaw
+tick(24);assert(pan<-.01&&Math.abs(yaw-pan)<.001,'cursor sweep settles')
+movePointer(.97,.48);tick(30)
+assert(yaw<pan-.26,'turn without right drag')
+movePointer(.5,.5);const still=yaw;tick(25)
+assert(yaw===still,'no drift at center')
+movePointer(.5,.78);tick(30)
+assert(pitch>.35,'tilt down')
+stroke=[mouse.clone()];const fixedPitch=pitch;movePointer(.98,.05);tick(24)
+assert(yaw===still&&pitch===fixedPitch,'drawing holds the view')
+view.onpointercancel()
+movePointer(.03,.5);view.onpointerleave();tick(13)
+assert(yaw===still,'leaving viewport stops the turn')
+$('#followCursor').click()
+movePointer(.04,.5,-110);tick(40)
+assert(yaw===still,'optional manual orbit')
+$('#followCursor').click()
+reset();tick(120)
+function spaceDown(){onkeydown({code:'Space',preventDefault(){}})}
+spaceDown();onkeyup({code:'Space'});tick(22)
+const hop=pos.y
+reset();tick(120);spaceDown();tick(38)
+assert(hop>.85&&pos.y>hop+.65&&pos.y>2,'hold for higher jump')
+assert(look.height<pos.y&&look.height>1.5,'smooth camera rise')
+onkeyup({code:'Space'});spaceDown();tick(18)
+assert(pos.y>3&&jumps===0,'second jump')
+onkeyup({code:'Space'})
+for(let i=0;i<120&&pos.y>.55;i++)update(1/90)
+spaceDown();tick(8)
+assert(jumps===1&&velocity.y>0,'early input buffered for landing')
+reset();tick(120)
+breakTile(at(0,-1,11));tick(6)
+spaceDown();tick(1)
+assert(jumps===1&&velocity.y>0,'grace after leaving a ledge')
+reset();tick(120)
+keys.add('KeyW');tick(22)
+const here=pos.z
+stroke=[new T.Vector2(390,300)]
+view.onpointerup({clientX:685,clientY:335})
+tick(24);assert(pos.z<here-1.5&&keys.has('KeyW'),'keep moving through a cast')
+keys.clear();tick(28);assert(Math.abs(velocity.z)<.05,'smooth stop')
+reset();tick(120)
+
  document.title="PASS"
  }catch(e){document.title=e.stack}
  </script>`

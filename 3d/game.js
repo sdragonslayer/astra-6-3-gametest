@@ -177,57 +177,9 @@ function reset(){
  for(const arr of [debris,attacks,storms,mobs])empty(arr)
  build();pos.set(0,6,11);velocity.set(0,0,0);keys.clear()
  yaw=clock=wave=delay=immune=0;pitch=.21;zoom=10;mana=100;hp=5;jumps=1
- started=false;stroke=orbit=rune=held=null;select(0)
- setModeLabel();$('#message').textContent=''
+ started=false;stroke=orbit=rune=held=castReceipt=null;select(0)
+ resetMovement();setModeLabel();$('#message').textContent=''
  if(mode)spawn()
-}
-function walk(dt){
- const dir=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW'))
- dir.normalize().applyAxisAngle(new V(0,1,0),yaw)
- if(flying){
-  const rise=Number(keys.has('Space'))-Number(keys.has('ShiftLeft')||keys.has('ShiftRight'))
-  velocity.y+=(rise*10-velocity.y)*dt*14
- }else velocity.y-=23*dt
- const wet=!flying&&inWater(pos)
- const sliding=!flying&&at(pos.x,pos.y-.1,pos.z)?.type==='ice'
- const speed=flying?12:wet?4:sliding?9:7
- for(const axis of ['x','z']){
-  velocity[axis]+=(dir[axis]*speed-velocity[axis])*dt*(sliding?2.3:12)
-  const old=pos[axis]
-  pos[axis]=clamp(pos[axis]+velocity[axis]*dt,-21.8,21.8)
-  if(blocked(pos.x,pos.y,pos.z)){
-   // Step onto rubble while walking, never through a wall or a ceiling.
-   const step=at(pos.x+(axis==='x'?.29*Math.sign(velocity.x):0),pos.y+.01,pos.z+(axis==='z'?.29*Math.sign(velocity.z):0))
-   const top=step?.y+1
-   if(!flying&&(step?.type==='rubble'||step?.type==='stairs')&&velocity.y<=0&&velocity.y>=-1&&top-pos.y<=1.001&&!blocked(pos.x,top,pos.z)){
-    pos.y=top;velocity.y=0;jumps=2
-   }else{pos[axis]=old;velocity[axis]=0}
-  }
- }
- const y=pos.y+velocity.y*dt
- if(y<=-1||blocked(pos.x,y,pos.z)){
-  if(velocity.y<0){pos.y=Math.max(-1,Math.round(pos.y));jumps=2}
-  velocity.y=0
- }else pos.y=Math.min(y,32)
- shade.position.set(pos.x,floorY(pos.x,pos.z,pos.y+.15)+.02,pos.z)
- animateWizard(dt,dir)
-}
-function follow(){
- const focus=pos.clone().add(new V(0,1.3+Math.min(2.45,zoom*.245)*Math.cos(pitch),0))
- const dir=new V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
- let length=zoom
- for(let d=.6;d<zoom;d+=.22){
-  const v=focus.clone().addScaledVector(dir,d)
-  if(at(v.x,v.y,v.z)){length=Math.max(.4,d-.32);break}
- }
- hero.visible=length>1.35
- camera.position.copy(focus).addScaledVector(dir,length)
- if(shock>0&&preferences.shake){
-  camera.position.x+=shock*Math.sin(clock*112)
-  camera.position.y+=shock*Math.sin(clock*177)
- }
- camera.lookAt(focus)
- camera.updateMatrixWorld();sky.position.copy(camera.position)
 }
 let aimNormal=new V(0,1,0)
 function aim(x=mouse.x,y=mouse.y){
@@ -356,7 +308,7 @@ function update(dt){
   mana=Math.max(0,mana-dt*7)
   if(mana===0)toggleTime()
  }else mana=Math.min(100,mana+dt*(13+4*rank('pearl')))
- walk(dt);steerHeld(dt)
+ walk(dt);updateView(dt);steerHeld(dt)
  if(frozen||building)return
  protect(dt);rebuildSpell(dt);updateTornados(dt);advanceChunks(dt);tickMaterials(dt)
  for(const a of attacks)shotStep(a,dt)
@@ -406,50 +358,27 @@ function select(i){
   b.setAttribute('aria-pressed',String(j===i))
  })
 }
+let lastStroke=null,sampleCount=0,recognized=null,choiceAtSample=null
 function gesture(){
  if(!stroke)return [selected,mouse.x,mouse.y,1]
- const a=stroke[0],b=stroke.at(-1)
- let l=Infinity,t=Infinity,r=-Infinity,u=-Infinity
- for(const p of stroke){l=Math.min(l,p.x);r=Math.max(r,p.x);t=Math.min(t,p.y);u=Math.max(u,p.y)}
- const size=Math.hypot(r-l,u-t),power=clamp(.75+size/500,.85,1.75)
- if(size<14)return [selected,b.x,b.y,1]
- let winding=0,signedArea=0
- for(let j=1;j<stroke.length;j++){
-  const p=stroke[j-1],q=stroke[j]
-  signedArea+=p.x*q.y-p.y*q.x
-  const angle=v=>Math.atan2(v.y-(u+t)/2,v.x-(l+r)/2)
-  const d=angle(stroke[j])-angle(stroke[j-1])
-  winding+=Math.atan2(Math.sin(d),Math.cos(d))
+ if(stroke!==lastStroke||stroke.length!==sampleCount||selected!==choiceAtSample){
+  lastStroke=stroke;sampleCount=stroke.length;choiceAtSample=selected
+  recognized=readRune(stroke,selected)
  }
- if(Math.abs(winding)>TAU*1.42)return [5,(l+r)/2,(t+u)/2,power]
- if(a.distanceTo(b)<size*.38&&Math.min(r-l,u-t)>size*.24){
-  signedArea+=b.x*a.y-b.y*a.x
-  const coverage=Math.abs(signedArea)/(2*(r-l)*(u-t))
-  return [coverage>.88&&coverage<1.12?6:2,(l+r)/2,(t+u)/2,power]
- }
- if(r-l>16&&u-t>16){
-  const sign=Math.sign(b.x-a.x)
-  // A W has two clear low points separated by a rise. Check before V.
-  if(Math.abs(b.x-a.x)>(r-l)*.65&&Math.max(a.y,b.y)<t+.42*(u-t)){
-   let turns=0
-   for(const p of stroke){
-    const x=(p.x-a.x)*sign/(r-l),y=(p.y-t)/(u-t)
-    if(turns===0&&x<.5&&y>.65)turns=1
-    if(turns===1&&x>.25&&x<.75&&y<.42)turns=2
-    if(turns===2&&x>.5&&y>.65)return [7,(l+r)/2,(u+t)/2,power]
-   }
-  }
-  let across=false
-  for(const p of stroke){
-   if((p.x-a.x)*sign>(r-l)*.65&&Math.abs(p.y-a.y)<(u-t)*.35)across=true
-   if(across&&(b.x-p.x)*sign>(r-l)*.6&&Math.abs(p.y-b.y)<(u-t)*.35)return [3,b.x,b.y,power]
-  }
-  if(u-Math.max(a.y,b.y)>(u-t)*.52)return [4,(l+r)/2,u,power]
-  if(Math.min(a.y,b.y)-t>(u-t)*.52)return [1,(l+r)/2,u,power]
- }
- return [0,b.x,b.y,power]
+ return recognized
 }
-const cost=(i,p)=>Math.round(spellbook[i].cost*p)+(rune===null?0:15)
+function cost(i,p,first=rune){
+ const base=spellbook[i].cost
+ if(first===null)return Math.round(base*p)
+ // Reversing two spells must keep both the price and their interactions.
+ return Math.round((base+spellbook[first].cost)*.8*p)
+}
+function toggleFuse(){
+ if(!hp||building||paused())return
+ rune=rune===null?selected:null
+ cue(rune===null?'page':'fuse')
+}
+$('#fuse').onclick=()=>{toggleFuse();$('#fuse').blur()}
 function cast(){
  const [i,x,y,p]=gesture(),n=cost(i,p)
  if(!hp)return
@@ -458,8 +387,15 @@ function cast(){
  const point=aim(x,y)
  cue(spellbook[i].icon)
  beginCast(point,i)
- if(rune!==null&&rune!==i)spell(rune,point,p,i)
- spell(i,point,rune===i?p*1.55:p,rune===i?null:rune);rune=null
+ const name=combination(rune,i)
+ if(rune===null||rune===i)spell(i,point,rune===i?p*1.55:p)
+ else{
+  const a=Math.min(i,rune),b=Math.max(i,rune)
+  spell(a,point,p,b)
+  spell(b,point,p,a)
+ }
+ if(rune!==null||stroke?.length>2)castReceipt={name,until:clock+.72}
+ rune=null
 }
 $('#mode').onclick=()=>{mode=!mode;reset()}
 $('#reset').onclick=reset
@@ -473,6 +409,7 @@ window.onkeydown=e=>{
  if(e.code==='KeyM')return $('#sound').click()
  if(e.code==='Space')e.preventDefault()
  if(e.code==='KeyR')return reset()
+ if(e.code==='Escape'&&rune!==null){e.preventDefault?.();return toggleFuse()}
  if(e.code==='KeyH'||e.code==='Escape'){e.preventDefault?.();return openGuide()}
  if(!hp)return
  keys.add(e.code)
@@ -484,19 +421,21 @@ window.onkeydown=e=>{
  if(e.code==='KeyP')$('#perf').hidden=!$('#perf').hidden
  if(e.code==='KeyV')blink()
  if(e.code==='KeyG')$('#fly').click()
- if(e.code==='Space'&&!flying&&jumps>0){jumps--;velocity.y=9}
- if(e.code==='KeyF'){rune=rune===null?selected:null;cue(rune===null?'page':'fuse')}
+ if(e.code==='Space'&&!flying)motion.buffer=.145
+ if(e.code==='KeyF')toggleFuse()
  if(e.code==='KeyE')lift()
  if(e.code==='KeyT')toggleTime()
  if(e.code==='KeyB')arrange()
  if(e.code==='KeyX')dropHeld()
 }
 window.onkeyup=e=>keys.delete(e.code)
-window.onblur=()=>{stroke=orbit=null;keys.clear();if(mode&&hp&&started&&!paused())openGuide()}
+window.onblur=()=>{stopLooking();motion.buffer=0;stroke=orbit=null;keys.clear();if(mode&&hp&&started&&!paused())openGuide()}
+view.onpointerleave=stopLooking
 view.oncontextmenu=e=>e.preventDefault()
 view.onwheel=e=>{if(held){reach=clamp(reach+e.deltaY*.012,3,42);return}zoom=clamp(zoom+e.deltaY*.012,3,15)}
 view.onpointerdown=e=>{
- if(stroke||orbit||!hp)return
+ if(stroke||orbit||!hp||paused())return
+ stopLooking()
  view.setPointerCapture(e.pointerId);mouse.set(e.clientX,e.clientY)
  if(e.button===2)orbit=mouse.clone()
  else if(!e.button&&building)editArena()
@@ -507,11 +446,18 @@ view.onpointermove=e=>{
  if(orbit){
   yaw-=(mouse.x-orbit.x)*.006
   pitch=clamp(pitch+(mouse.y-orbit.y)*.005,.05,1.3);orbit.copy(mouse)
- }else if(stroke)stroke.push(mouse.clone())
+ }else if(stroke){
+  for(const point of e.getCoalescedEvents?.()||[])appendStroke(point.clientX,point.clientY)
+  appendStroke(mouse.x,mouse.y)
+ }else trackCursor(e)
 }
-view.onpointercancel=()=>{stroke=orbit=null}
+function appendStroke(x,y){
+ const p=stroke.at(-1)
+ if((p.x-x)**2+(p.y-y)**2>=2)stroke.push(new T.Vector2(x,y))
+}
+view.onpointercancel=view.onlostpointercapture=()=>{stopLooking();stroke=orbit=null}
 view.onpointerup=e=>{
- if(stroke){mouse.set(e.clientX,e.clientY);stroke.push(mouse.clone());cast()}
+ if(stroke){mouse.set(e.clientX,e.clientY);appendStroke(mouse.x,mouse.y);cast()}
  stroke=orbit=null
 }
 const marker=mesh(scene,hoop,0xffffff,0,0,0,1,1,1,false)
@@ -532,14 +478,15 @@ function hud(){
 initLighting()
 initEffects();initWards();initPreview()
 bindWorld();bindSurvival();bindPreferences();bindAtlas();bindKit()
-$('#fly').onclick=()=>{if(hp&&!dialog.open){started=true;flying=!flying;velocity.y=flying?4:0}}
+$('#fly').onclick=toggleFlight
 $('#time').onclick=()=>{if(hp&&!dialog.open)toggleTime()}
 mouse.set(innerWidth*.5,innerHeight*.47)
 reset()
 let last=performance.now(),sampleStart=last,frames=0
 function frame(ms){
  const delta=Math.max(0,Math.min(.08,(ms-last)/1000));last=ms
- if(!paused()){
+ if(paused())stopLooking()
+ else{
   let left=delta*(stroke?.28:1)
   while(left>0&&hp&&!paused()){const dt=Math.min(left,1/90);update(dt);left-=dt}
   follow();hud();renderer.render(scene,camera)

@@ -250,3 +250,29 @@ input[type="checkbox"]{accent-color:#efc986;width:15px;height:15px}
 @media(max-width:550px){
  .tools:not(.right){max-width:155px;flex-wrap:wrap}
 }
+
+/* The fusion controls stay in the same row as the shortcuts, leaving the
+   aiming area clear when the player switches spells. */
+#actions,#recipe,#recipe b{display:flex;align-items:center;justify-content:center;gap:8px}
+#actions{max-width:98vw}
+#fuse{height:30px;gap:7px;font:600 12px var(--sans);padding:4px 11px;color:var(--gold);border-radius:7px}
+#fuse:hover,#fuse[aria-pressed=true]{background:#4a335d;border-color:#ffca68}
+#recipe{background:#19142bf5;box-shadow:0 3px 15px #0e0926a6;border-radius:7px;border:1px solid #e1bf7a88;
+ padding:5px 12px;font:600 12px var(--sans);min-height:30px;gap:11px;flex-wrap:wrap}
+#recipe b{gap:5px}
+#recipe i{color:#ffde98;font-style:normal}
+#recipe .next{color:#e4d9f9;border-left:1px solid #f1cf854d;padding-left:11px}
+#recipe strong{color:#ffdf99}
+#recipe strong:before{content:"→";margin-right:10px}
+#recipe em{color:#92deff;font-style:normal}
+#recipe.insufficient em{color:#ff8b8b}
+.spell.bound{border-color:#f8d887;box-shadow:0 0 10px #ffd47e63,inset 0 0 15px #fcc66f26}
+.spell.bound:after{content:"+";font:700 15px/15px var(--sans);color:#30213c;background:#ffe5a6;display:grid;place-items:center;
+ position:absolute;left:auto;right:-4px;top:-6px;width:16px;height:16px;border:none;border-radius:100%;transform:none}
+.spell.tracing{outline:2px solid var(--color);outline-offset:1px}
+@media(max-width:740px){
+ #recipe{font-size:11px;column-gap:7px;row-gap:3px}
+ #recipe b svg{display:none}
+ #hint{flex-wrap:wrap;gap:4px 9px}
+}
+@media(max-height:490px){#actions{max-height:36px}#fuse{height:24px}}

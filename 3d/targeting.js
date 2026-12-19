@@ -135,6 +135,13 @@ function drawCursor(i,x,y,price){
   pen.beginPath();for(const v of stroke)pen.lineTo(v.x,v.y)
   pen.strokeStyle=tint;pen.lineWidth=5;pen.stroke()
   pen.strokeStyle='#fffbe9';pen.lineWidth=1.6;pen.stroke()
+  const tip=stroke.at(-1)
+  pen.fillStyle='#fffcee';pen.beginPath();pen.arc(tip.x,tip.y,4,0,TAU);pen.fill()
+  if(i===6||i===2){
+   pen.setLineDash([3,5]);pen.strokeStyle=tint
+   pen.beginPath();pen.moveTo(tip.x,tip.y);pen.lineTo(stroke[0].x,stroke[0].y);pen.stroke()
+   pen.setLineDash([])
+  }
  }
  pen.translate(x,y)
  pen.lineWidth=1.5;pen.strokeStyle='#fff7db'

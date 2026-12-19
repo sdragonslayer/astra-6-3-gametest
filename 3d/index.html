@@ -45,7 +45,11 @@
  <div id="casting" hidden></div>
  <div id="spells" role="group" aria-label="Select spell"></div>
  <div id="kit" role="group" aria-label="Building pieces" hidden></div>
- <div id="hint"></div>
+ <div id="actions">
+  <button id="fuse" aria-pressed="false" title="Combine the selected spell with another (F)"><kbd>F</kbd><span>Fuse</span></button>
+  <div id="recipe" role="status" hidden></div>
+  <div id="hint"></div>
+ </div>
 </footer>
 <dialog id="guide" aria-labelledby="guideTitle">
  <div class="eyebrow">Moonfall Keep</div>
@@ -55,7 +59,7 @@
    <p><kbd>WASD</kbd> Walk &nbsp; <kbd>Space</kbd> Double jump</p>
    <p><kbd>G</kbd> Fly &nbsp; <kbd>Space</kbd> Up &nbsp; <kbd>Shift</kbd> Down</p>
    <p><kbd>V</kbd> Blink &nbsp; <kbd>R</kbd> Restart</p>
-   <p>Right-drag to orbit · Scroll to zoom</p>
+   <p id="cameraGuide">Move to an edge to turn · Scroll to zoom</p>
   </section>
   <section><h3>Shape the keep</h3>
    <p><kbd>E</kbd> Grab or throw &nbsp; <kbd>Q</kbd> Rotate</p>
@@ -66,12 +70,14 @@
  </div>
  <section class="castingTips">
   <h3>Cast</h3>
-  <p>Click to cast or draw a rune. <kbd>F</kbd> fuses your next cast. Try Bolt + Tornado.</p>
+  <p>Click to cast or draw one stroke. For Ward, draw a box.</p>
+  <p>Pick a spell, press <kbd>F</kbd>, then pick or draw another. Repeat a spell to empower it.</p>
   <div id="runes"></div>
   <p id="modeGuide"></p>
  </section>
  <div class="options">
   <label>Graphics <select id="quality" aria-label="Graphics quality"><option value="low">Low</option><option value="default">Balanced</option><option value="high">High</option></select></label>
+  <label><input type="checkbox" id="followCursor" checked> Cursor look</label>
   <label><input type="checkbox" id="shake" checked> Screen shake</label>
   <label><input type="checkbox" id="audio" checked> Sound</label>
  </div>
@@ -102,6 +108,7 @@
 </dialog>
 <script src="vendor/build/three.min.js"></script>
 <script src="icons.js"></script>
+<script src="runes.js"></script>
 <script src="interface.js"></script>
 <script src="audio.js"></script>
 <script src="architect.js"></script>
@@ -111,6 +118,7 @@
 <script src="effects.js"></script>
 <script src="wizard.js"></script>
 <script src="physics.js"></script>
+<script src="movement.js"></script>
 <script src="powers.js"></script>
 <script src="materials.js"></script>
 <script src="creatures.js"></script>

@@ -11,19 +11,20 @@ const spellbook=[
  {name:'Mend',icon:'repair',mark:'W',shape:'W',cost:28,color:0x75ffbd,tint:'#89ffbc',radius:5.3,help:'Rebuild the original keep and put out fires'}
 ]
 const names=spellbook.map(s=>s.name),colors=spellbook.map(s=>s.color)
-const preferences={quality:'default',sound:true,shake:true}
+const preferences={quality:'default',sound:true,shake:true,follow:true}
 const preferenceKey='moonfall3d.preferences.v1'
 try{
  const settings=JSON.parse(localStorage.getItem(preferenceKey))
  if(settings){
   if(['low','default','high'].includes(settings.quality))preferences.quality=settings.quality
   preferences.sound=settings.sound!==false;preferences.shake=settings.shake!==false
+  preferences.follow=settings.follow!==false
  }
 }catch{}
 function writePreferences(){
  try{localStorage.setItem(preferenceKey,JSON.stringify(preferences))}catch{}
 }
-let inspecting=null
+let inspecting=null,castReceipt=null
 function makeSpellbar(){
  const bar=$('#spells')
  const buttons=spellbook.map((s,i)=>{
@@ -62,6 +63,13 @@ function showSound(){
 }
 function bindPreferences(){
  const quality=$('#quality'),shake=$('#shake')
+ const cursor=$('#followCursor')
+ cursor.checked=preferences.follow
+ const describe=()=>$('#cameraGuide').textContent=preferences.follow?'Move to an edge to turn · Scroll to zoom':'Right-drag to orbit · Scroll to zoom'
+ describe()
+ cursor.onchange=()=>{
+  preferences.follow=cursor.checked;stopLooking();hintState='';describe();writePreferences()
+ }
  quality.value=preferences.quality
  shake.checked=preferences.shake
  quality.onchange=()=>{
@@ -76,7 +84,7 @@ function bindPreferences(){
  changeQuality();showSound()
 }
 function openGuide(){
- keys.clear();stroke=orbit=null;inspecting=null
+ stopLooking();motion.buffer=0;keys.clear();stroke=orbit=null;inspecting=null
  dialog.showModal()
 }
 let hpDisplay='',hintState='',rankDisplay=''
@@ -109,26 +117,61 @@ function paintMeters(i,price){
  buttons.forEach((b,j)=>{
   const n=cost(j,1)
   b.classList.toggle('bound',j===rune)
+  b.classList.toggle('tracing',stroke?.length>1&&i===j)
+  if(b.dataset.price!==String(n)){
+   b.dataset.price=n
+   const s=spellbook[j]
+   b.setAttribute('aria-label',(rune===null?s.name:combination(rune,j))+', '+n+' mana. Draw '+s.shape.toLowerCase()+'. '+s.help+'.')
+  }
   b.classList.toggle('low',mana<n)
   textIfChanged(b.querySelector('.price span'),String(n))
  })
  const hint=building?'build':held?'hold':aimMob?'enemy'+aimMob.kind:frozen?'time':flying?'fly':mode&&!started?'survival':'base'
  if(hint!==hintState){
   hintState=hint
+  const turn=preferences.follow?'Edges|Turn':'Right-drag|Orbit'
   const line={
-   build:['Click|Place','Right-drag|Orbit','WASD|Move','G|Fly'],
-   base:['WASD|Move','Right-drag|Orbit','Click|Cast','Drag|Draw','E|Grab','F|Fuse','H|Help'],
-   enemy:[bestiary[aimMob?.kind]?.name+'|Target','E|Grab','Click|Cast','F|Fuse'],
+   build:['Click|Place',turn,'WASD|Move','G|Fly'],
+   base:['WASD|Move',turn,'Click|Cast','Drag|Draw','E|Grab','H|Help'],
+   enemy:[bestiary[aimMob?.kind]?.name+'|Target','E|Grab','Click|Cast'],
    hold:['E|Throw','Scroll|Reach','Q|Rotate','X|Drop'],
    time:['B|Gather rubble','E|Queue throw','T|Release'],
-   fly:['Space|Up','Shift|Down','Right-drag|Orbit','E|Grab','G|Land'],
+   fly:['Space|Up','Shift|Down',turn,'E|Grab','G|Land'],
    survival:['Move or cast|to start','V|Blink','T|Freeze','H|Guide']
   }[hint.startsWith('enemy')?'enemy':hint]
   $('#hint').innerHTML=line.map(b=>{const [key,name]=b.split('|');return '<span><b>'+key+'</b>'+name+'</span>'}).join('')
  }
- const s=spellbook[inspecting??i]
- const label=inspecting!==null&&!stroke&&rune===null?s.shape+' · '+s.help:
-  stroke||rune!==null?combination(rune,i)+' · '+price+' MP'+(mana<price?' · Low mana':''):''
+ showCasting(i,price)
+}
+let lastRecipe=''
+function showCasting(i,price){
+ const button=$('#fuse'),recipe=$('#recipe')
+ button.hidden=building
+ button.setAttribute('aria-pressed',String(rune!==null))
+ textIfChanged(button.lastElementChild,rune===null?'Fuse':'Cancel')
+ $('#hint').hidden=rune!==null
+ recipe.hidden=rune===null
+ const pick=stroke?i:inspecting??i
+ const s=spellbook[pick],costNow=stroke?price:cost(pick,1)
+ const tracing=stroke?.length>1
+ let label=''
+ if(rune!==null){
+  const first=spellbook[rune],pending=!tracing&&pick===rune&&inspecting===null
+  const result=combination(rune,pick)
+  const low=costNow>mana
+  const key=[rune,pick,pending,costNow,low,tracing,inspecting].join('/')
+  if(lastRecipe!==key){
+   lastRecipe=key
+   const chip=spell=>'<b style="color:'+spell.tint+'">'+symbol(spell.icon,17)+spell.name+'</b>'
+   const partner=pending?'<span>Pick or draw a spell</span>':chip(s)
+   const action=pending?'Click for '+result:tracing?'Release to cast':inspecting!==null?'Select':'Click to cast'
+   const title=pending||result===first.name+' + '+s.name?'':'<strong>'+result+'</strong>'
+   recipe.innerHTML=chip(first)+'<i>+</i>'+partner+title+'<span class="next">'+action+'</span><em>'+costNow+' MP</em>'
+   recipe.classList.toggle('insufficient',low)
+  }
+ }else if(tracing)label=s.name+' · '+price+' MP'+(mana<price?' · Low mana':'')
+ else if(inspecting!==null)label=s.shape+' · '+s.help
+ else if(castReceipt?.until>clock)label=castReceipt.name
  $('#casting').hidden=!label
  textIfChanged($('#casting'),label)
 }

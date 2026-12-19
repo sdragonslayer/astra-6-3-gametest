@@ -23,7 +23,7 @@ function snapshot(){
   ward:ward&&{...ward},reconstruction:[...reconstruction],
   fires:[...fires],charges:[...chargedPools],materialTime,
   tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
-  wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
+  wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,jumping:motion.jumping,grace:motion.grace,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
   plans:[...planChanges],building,brush,turn,
   arena,mode,wave,started,delay,clock,frozen,run:saveRun(),
   mobs:mobs.map(saveCreature),
@@ -81,6 +81,8 @@ function restore(data){
   unpackBody(attacks.at(-1),a)
  }
  if(data.frozen)toggleTime()
+ resetMovement();motion.jumping=!!w.jumping;motion.grace=w.grace||0
+ motion.onGround=!flying&&velocity.y<=0&&(pos.y<=bed||blocked(pos.x,pos.y-.01,pos.z))
  follow()
 }
 let toastTimer
