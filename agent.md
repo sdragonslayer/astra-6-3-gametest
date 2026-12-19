@@ -2,7 +2,7 @@
 
 ## Handoff · 2026-12-19
 
-The 3D controls, rune recognition, fusion pricing and spell balance pass are complete. Keep the temporary `.playcheck/` harness and `debug.log` out of commits. The 2D game is unchanged.
+The 3D controls, rune recognition, fusion pricing and spell balance pass are complete. Both games track the pointer that began a stroke. The 2D prototype also checks stored spellbook entries and applies duel knockback to both players. Keep the temporary `.playcheck/` harness and `debug.log` out of commits.
 
 ### Damage reference
 
@@ -37,7 +37,7 @@ Open `3d/index.html` in Chrome or Edge for the 3D game. Open `index.html` for 2D
 - `3d/materials.js` handles spreading fires, water flow, and elemental interactions. `wards.js` handles reflection and rebuilding from the arena blueprint.
 - `3d/creatures.js`, `survival.js`, and `relics.js` handle enemy models, navigation, attacks, and run progression.
 - `3d/arenas.js` builds the crossing and manages the map and slot picker. `architect.js` handles sandbox edits and undo.
-- `3d/world.js` snapshots three browser-local slots. Slot one still uses `moonfall3d.world.v1`. The others append `.1` and `.2`. Preserve earlier saves by defaulting optional state on load.
+- `3d/world.js` snapshots three browser-local slots. Slot one still uses `moonfall3d.world.v1`. The others append `.1` and `.2`. Validate saved data before resetting the active world. Preserve earlier saves by defaulting optional state on load, including the random seed.
 - `3d/smoke.cjs` runs gameplay checks in headless Chromium. The root `smoke.cjs` covers 2D.
 
 ## Gameplay conventions

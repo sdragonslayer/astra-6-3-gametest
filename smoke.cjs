@@ -7,7 +7,7 @@ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'moonfall-'))
 const page=path.join(dir,'smoke.html')
 try{
  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8')
-  .replace('<head>', '<head><script>window.failures=[];window.onerror=message=>failures.push(message)</script>')
+  .replace('<head>', '<head><script>window.failures=[];window.onerror=message=>failures.push(message);localStorage.moonfallBook="null"</script>')
   .replace(/<script src="([a-z]+\.js)"><\/script>/g,(_,src)=>
    '<script>'+fs.readFileSync(path.join(__dirname,src),'utf8')+'</script>')
  const check=`<script>
@@ -15,8 +15,14 @@ try{
 const tick=n=>{for(let i=0;i<n;i++)step(1/120)}
 function assert(ok,name){if(!ok)throw Error(name)}
 assert(!failures.length,failures.join(', '))
+assert(Array.isArray(learned)&&!learned.length,'ignore invalid saved spellbook')
 canvas.setPointerCapture=()=>{}
 const pointer=(x,y)=>({pointerId:4,clientX:x,clientY:y,button:0})
+canvas.onpointerdown(pointer(700,300))
+canvas.onpointercancel({pointerId:5})
+assert(stroke?.id===4,'ignore unrelated cancellation')
+canvas.onlostpointercapture({pointerId:4})
+assert(!stroke&&!shots.length,'lost capture cancels without casting')
 canvas.onpointerdown(pointer(700,300))
 canvas.onpointermove(pointer(950,360))
 canvas.onpointerup(pointer(980,370))
@@ -68,6 +74,10 @@ for(let a=0;a<5;a++)for(let b=a;b<5;b++){reset();inscribe(a);cast(b,275,190);tic
 assert(learned.length===15,'fuse')
 $('#duel').click();tick(160);down('KeyJ');tick(80);draw()
 assert(player.hp===4,'p2 shot '+player.hp)
+reset();tick(160)
+player.x=220;rival.x=260
+explode(240,player.y-9)
+assert(player.vx<0&&rival.vx===-player.vx&&rival.vy===player.vy,'symmetric duel knockback')
 reset();tick(160)
 for(let i=0;i<24&&!winner;i++){down('KeyQ');tick(145)}
 assert(winner==='Violet','winner '+rival.hp)

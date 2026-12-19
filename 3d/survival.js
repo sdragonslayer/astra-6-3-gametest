@@ -232,6 +232,8 @@ function tickSurvival(dt){
   const m=mobs[i],p=m.o.position
   if(!m.hp){mobs.splice(i,1);continue}
   m.cool-=dt;m.windCool-=dt;m.flash-=dt;m.stun-=dt
+  const chilled=m.chill>0
+  if(chilled)m.chill=Math.max(0,m.chill-dt)
   if(m===held)continue
   if(m.air){moveFlyingCreature(m,dt);continue}
   if(m.push){
@@ -242,8 +244,7 @@ function tickSurvival(dt){
    m.push.multiplyScalar(Math.exp(-6*dt))
    if(m.push.lengthSq()<.2)m.push=null
   }
-  if(m.chill>0){m.chill-=dt;continue}
-  if(!started||m.stun>0)continue
+  if(chilled||!started||m.stun>0)continue
   if(m.charge>0){
    m.charge=Math.max(0,m.charge-dt)
    if(!m.charge)endStrike(m)
@@ -320,7 +321,7 @@ function showThreats(){
    if(!canSee(camera.position,p))continue
    const bar=m.boss?91:34
    pen.fillStyle='#251831';pen.fillRect(x-bar/2-1,y-1,bar+2,5)
-   pen.fillStyle=m.charge?'#ff8657':m.chill?'#63ebff':'#ff536d'
+   pen.fillStyle=m.charge?'#ff8657':m.chill>0?'#63ebff':'#ff536d'
    pen.fillRect(x-bar/2,y,bar*m.hp/m.maxHp,3)
   }else if(started){
    const d=p.sub(pos).applyAxisAngle(new V(0,1,0),-yaw)

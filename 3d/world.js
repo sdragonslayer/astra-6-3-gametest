@@ -25,8 +25,8 @@ function snapshot(){
   tiles:Array.from(tiles.values(),b=>[b.x,b.y,b.z,b.color,b.type]),
   wizard:{p:pos.toArray(),v:velocity.toArray(),angle:hero.rotation.y,jumping:motion.jumping,grace:motion.grace,hp,mana,jumps,immune,flying,yaw,pitch,zoom,selected,rune,reach},
   plans:[...planChanges],building,brush,turn,
-  arena,mode,wave,started,delay,clock,frozen,run:saveRun(),
-  mobs:mobs.map(saveCreature),
+  arena,mode,wave,started,delay,clock,frozen,seed,run:saveRun(),
+  mobs:mobs.filter(m=>m.hp>0).map(saveCreature),
   shots:embersInFlight.map(e=>[e.p.toArray(),e.v.toArray(),e.life,e.reflected]),
   debris:debris.filter(b=>b.solid).map(b=>({...packBody(b),color:b.color,life:b.life,arranged:b.arranged})),
   chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks,tilt:b.tilt})),
@@ -35,8 +35,50 @@ function snapshot(){
   attacks:attacks.map(a=>({...packBody(a),kind:a.kind,r:a.r,speed:a.speed,p:a.p.toArray()}))
  }
 }
+// Check the snapshot before reset() removes the current world and its undo
+// history. The original v1 format predates arenas, relics and creature kinds.
+function validateWorld(data){
+ function requireField(ok){if(!ok)throw Error('Invalid world save')}
+ const vector=(a,n=3)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)
+ const block=row=>Array.isArray(row)&&row.length>=4&&row.slice(0,4).every(Number.isFinite)
+ const spellIndex=i=>Number.isInteger(i)&&!!spellbook[i]
+ const w=data?.wizard
+ requireField(w&&vector(w.p)&&vector(w.v)&&spellIndex(w.selected)&&(w.rune==null||spellIndex(w.rune)))
+ requireField([w.angle,w.mana,w.jumps,w.immune,w.yaw,w.pitch,w.zoom,w.reach,data.clock,data.wave,data.delay].every(Number.isFinite))
+ const ranks=data.run?.ranks??{}
+ if(data.run)requireField([data.run.score,data.run.kills,data.run.blocks].every(Number.isFinite))
+ for(const [id,n] of Object.entries(ranks)){
+  requireField(Object.hasOwn(relics,id)&&Number.isInteger(n)&&n>=0&&n<=relics[id].limit)
+ }
+ requireField(Number.isInteger(w.hp)&&w.hp>=1&&w.hp<=5+(ranks.heart||0))
+ const {brush=0,turn=0}=data
+ requireField(Number.isInteger(brush)&&kit[brush]&&Number.isInteger(turn)&&turn>=0&&turn<4)
+ requireField(Array.isArray(data.tiles)&&data.tiles.length<=walls.instanceMatrix.count&&data.tiles.every(block))
+ for(const list of [data.mobs,data.debris,data.chunks,data.tornados,data.storms,data.attacks]){
+  requireField(Array.isArray(list))
+  for(const b of list)requireField(vector(b?.position)&&vector(b.rotation,4)&&(!b.velocity||vector(b.velocity)))
+ }
+ for(const m of data.mobs){
+  requireField(Number.isFinite(m.hp)&&Number.isFinite(m.phase)&&Object.hasOwn(bestiary,m.kind??'slime'))
+  requireField((!m.lock||vector(m.lock))&&(!m.push||vector(m.push))&&(!m.air||vector(m.air.v)))
+ }
+ for(const b of data.chunks)requireField(Array.isArray(b.blocks)&&b.blocks.length&&b.blocks.every(block))
+ for(const b of data.debris)requireField(Number.isFinite(b.life))
+ for(const s of data.tornados)requireField([s.life,s.power,s.pulse].every(Number.isFinite))
+ for(const s of data.storms)requireField(Number.isFinite(s.life)&&Number.isFinite(s.r))
+ for(const a of data.attacks){
+  requireField(vector(a.p)&&a.r>0&&Number.isFinite(a.r))
+  requireField((a.kind==null||a.kind==='fire'||a.kind==='meteor')&&(a.speed==null||Number.isFinite(a.speed)))
+ }
+ for(const list of [data.plans,data.fires,data.charges,data.reconstruction,data.shots]){
+  if(list!=null)requireField(Array.isArray(list)&&list.every(Array.isArray))
+ }
+ for(const [,row] of data.plans||[])requireField(row===null||block(row))
+ for(const [,fire] of data.fires||[])requireField(Number.isFinite(fire?.life)&&Number.isFinite(fire.spread))
+ for(const [p,v,life] of data.shots||[])requireField(vector(p)&&vector(v)&&Number.isFinite(life))
+}
 function restore(data){
- if(!data||!Array.isArray(data.tiles)||!data.wizard)throw Error('No saved world')
+ validateWorld(data)
  arena=arenas[data.arena]?data.arena:0
  mode=false;reset()
  restorePlan(data.plans)
@@ -47,7 +89,7 @@ function restore(data){
  const w=data.wizard
  pos.fromArray(w.p);velocity.fromArray(w.v);hero.rotation.y=w.angle
  hp=w.hp;mana=w.mana;jumps=w.jumps;immune=w.immune;flying=w.flying
- yaw=w.yaw;pitch=w.pitch;zoom=w.zoom;select(w.selected);rune=w.rune;reach=w.reach
+ yaw=w.yaw;pitch=w.pitch;zoom=w.zoom;select(w.selected);rune=w.rune??null;reach=w.reach
  tiles.clear()
  for(const row of data.tiles)put(...row)
  materialTime=data.materialTime||0
@@ -55,7 +97,7 @@ function restore(data){
  for(const [pool,life] of data.charges||[])chargedPools.set(pool,life)
  flowWater()
  rebuild()
- for(const m of data.mobs)restoreCreature(m)
+ for(const m of data.mobs)if(m.hp>0)restoreCreature(m)
  for(const [p,v,life,reflected] of data.shots||[])embersInFlight.push({p:new V().fromArray(p),v:new V().fromArray(v),life,reflected})
  ward=data.ward?{...data.ward}:null
  for(const [id,t] of data.reconstruction||[])if(blueprint.has(id))reconstruction.set(id,t)
@@ -84,6 +126,8 @@ function restore(data){
   shot.speed=a.speed??shot.speed
  }
  if(data.frozen)toggleTime()
+ // Rebuilding debris consumes random numbers. Resume the saved sequence.
+ if(Number.isInteger(data.seed)&&data.seed>0&&data.seed<2147483647)seed=data.seed
  resetMovement();motion.jumping=!!w.jumping;motion.grace=w.grace||0
  motion.onGround=!flying&&velocity.y<=0&&(pos.y<=bed||blocked(pos.x,pos.y-.01,pos.z))
  follow()

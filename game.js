@@ -238,7 +238,7 @@ function explode(x,y,power=1){
  })
  for(let [k,b] of blocks)if(dist(b.x+4-x,b.y+4-y)<26*power)removeBlock(k)
  collapse()
- for(let b of [player,...props]){
+ for(let b of [player,...(duel?[rival]:[]),...props]){
   let dx=b.x-x,dy=b.y-b.h/2-y,d=dist(dx,dy)
   if(d<54){b.vx+=dx*6;b.vy=-155}
  }

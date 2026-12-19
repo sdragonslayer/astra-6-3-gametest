@@ -32,7 +32,10 @@ const names=['Fire','Ice','Wind','Bolt','Meteor']
 const spells=['Fireball','Ice Wall','Vortex','Bolt','Meteor']
 const recipes=['Inferno','Frostfire','Firestorm','Arc Flash','Sunfall','Glacier','Blizzard','Frost Arc','Hailstorm','Cyclone','Thunderhead','Starfall','Overload','Skyfire','Cataclysm']
 let learned=[]
-try{learned=JSON.parse(localStorage.moonfallBook||'[]')}catch{}
+try{
+ const book=JSON.parse(localStorage.moonfallBook||'[]')
+ if(Array.isArray(book))learned=[...new Set(book.filter(name=>recipes.includes(name)))]
+}catch{}
 function inscribe(i){
  rune=rune===i?null:i
  $('#rune').textContent=rune===null?'Fuse':names[rune]+' +'
@@ -130,7 +133,9 @@ canvas.onpointermove=e=>{
  if(stroke)stroke.push(aim)
 }
 canvas.onpointerleave=()=>{if(!stroke)aim=null}
-canvas.onpointercancel=()=>{stroke=aim=null}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(stroke&&stroke.id===e.pointerId)stroke=aim=null
+}
 canvas.onpointerup=e=>{
  if(stroke?.id!==e.pointerId)return
  stroke.push(point(e))

@@ -387,6 +387,13 @@ $('#followCursor').click()
 movePointer(.04,.5,-110);tick(40)
 assert(yaw===still,'optional manual orbit')
 $('#followCursor').click()
+stroke=[mouse.clone()];stroke.pointerId=11
+view.onpointermove({pointerId:12,clientX:20,clientY:20})
+view.onpointerup({pointerId:12,clientX:20,clientY:20})
+view.onlostpointercapture({pointerId:12})
+assert(stroke?.length===1&&!attacks.length,'second touch cannot move or cast a rune')
+view.onpointercancel({pointerId:11})
+assert(!stroke&&!attacks.length,'cancel the original stroke')
 reset();tick(120)
 function spaceDown(){onkeydown({code:'Space',preventDefault(){}})}
 spaceDown();onkeyup({code:'Space'});tick(22)
@@ -455,6 +462,37 @@ delete oldSave.mobs[0].windCool
 restore(oldSave);tick(80)
 assert(mobs[0].hp===95&&Number.isFinite(mobs[0].windCool),'legacy meteor and wind timers')
 
+// A malformed slot should fail before replacing any part of the active world.
+const activeMob=mobs[0],activeTiles=tiles.size
+saveIndex=2
+localStorage.setItem(slotKey(),JSON.stringify({...snapshot(),mobs:[null]}))
+$('#load').click()
+assert(mobs[0]===activeMob&&tiles.size===activeTiles&&$('#message').textContent.includes('Could not'),'failed load preserves play')
+localStorage.removeItem(slotKey());saveIndex=0
+
+const [defeated]=targets(0)
+const sight=defeated.o.position.clone().project(camera)
+mouse.set((sight.x+1)*innerWidth/2,(1-sight.y)*innerHeight/2)
+aim();assert(aimMob===defeated,'target live enemy')
+toggleTime();hit(defeated,100);aim()
+const afterKill=snapshot()
+assert(!aimMob&&!afterKill.mobs.length,'frozen kills no longer block aim or save')
+afterKill.mobs.push(saveCreature(defeated))
+restore(JSON.parse(JSON.stringify(afterKill)))
+assert(frozen&&!mobs.length,'skip defeated creatures from older saves')
+const [airborne]=targets(0)
+airborne.chill=.2;carry(airborne,new V(0,12,0));tick(45)
+assert(airborne.air&&!airborne.chill,'chill expires during flight')
+const [rockTarget]=targets(0)
+fragments(new V(9,2,2),0x111111,420,true)
+const rock=debris.at(-1)
+rock.o.position.copy(rockTarget.o.position);rock.thrown=true
+tick(1)
+assert(rockTarget.hp===99&&debris.filter(b=>b.solid).length===419,'hit sparks preserve other rocks at capacity')
+const fullSave=JSON.parse(JSON.stringify(snapshot())),nextRandom=random()
+restore(fullSave)
+assert(random()===nextRandom,'restored debris preserves the next random roll')
+
 const [frozenTarget,splash]=targets(0,2.2)
 run.ranks={forge:2,rime:1}
 freezeArea(center,1)
@@ -491,6 +529,16 @@ const [covered]=targets(0)
 put(0,1,6,0x888888)
 spell(0,center,1,4);spell(4,center,1,0);tick(90)
 assert(!at(0,1,6)&&covered.hp===95,'cover stops the paired Fireball but not Meteor')
+reset();tick(120)
+const farAim=new V(0,1,-21)
+spell(0,farAim,1,4);spell(4,farAim,1,0);tick(1,true)
+assert(attacks[1].speed<spellbook[4].speed,'distant fusion slows Meteor')
+const trailSize=i=>{
+ const matrix=new T.Matrix4()
+ spellsparks.getMatrixAt(i,matrix)
+ return new V().setFromMatrixScale(matrix).x
+}
+assert(trailSize(1)>trailSize(0),'slower Meteor retains its larger trail')
 arena=0;reset();tick(120)
 const wet=createCreature('golem',1)
 placeCreature(wet,-12,-2)

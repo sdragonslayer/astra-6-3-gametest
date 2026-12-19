@@ -91,7 +91,7 @@ function renderPulses(track){
  }
  for(const a of attacks){
   if(!a.trail)continue
-  const meteor=a.speed===26
+  const meteor=a.kind==='meteor'
   for(let j=0;j<a.trail.length;j++){
    const k=(j+1)/a.trail.length,p=a.trail[j],r=(meteor?1.18:.48)*k
    instance(spellsparks,k>.65?0xffde50:0xff5d1d,p.x,p.y,p.z,r,r*1.25,r,t)

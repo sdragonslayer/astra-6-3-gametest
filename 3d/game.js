@@ -184,7 +184,7 @@ function reset(){
 let aimNormal=new V(0,1,0)
 function aim(x=mouse.x,y=mouse.y){
  pick.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera)
- const hit=pick.intersectObjects(mobs.map(m=>m.o),true)[0]
+ const hit=pick.intersectObjects(mobs.filter(m=>m.hp>0).map(m=>m.o),true)[0]
  aimNormal.set(0,1,0);aimTile=aimMob=null
  const block=traceVoxels(pick.ray.origin,pick.ray.direction,hit?.distance??85)
  if(pick.ray.direction.y<-.001){
@@ -221,7 +221,12 @@ function drawDebris(){
 }
 function fragments(p,color,count=1,solid=false){
  for(let i=0;i<count;i++){
-  if(debris.length>=420){debris.splice(debris[0]===held?1:0,1)}
+  if(debris.length>=420){
+   // Sparks from hit() must never evict a stone or shift the debris loop
+   // while it is resolving a volley.
+   if(!solid)return
+   debris.splice(debris[0]===held?1:0,1)
+  }
   const size=solid?.46:.16
   const o=new T.Object3D()
   o.position.copy(p);o.scale.setScalar(size)
@@ -355,7 +360,7 @@ function update(dt){
   if(b.solid&&!b.thrown)rebound(b,dt)
   if(b.v.lengthSq()>1){b.o.rotation.x+=dt*4;b.o.rotation.z+=dt*3}
   if(b.thrown&&b.life>0){
-   const m=mobs.find(m=>m.o.position.distanceTo(p)<1)
+   const m=mobs.find(m=>m.hp>0&&m.o.position.distanceTo(p)<1)
    if(m){hit(m);b.life=0}
    if(at(p.x,p.y,p.z)){b.thrown=false;impacts.push(p.clone());b.life=0}
   }
@@ -460,8 +465,15 @@ view.onpointerdown=e=>{
  if(e.button===2)orbit=mouse.clone()
  else if(!e.button&&building)editArena()
  else if(!e.button)stroke=[mouse.clone()]
+ const drag=stroke||orbit
+ if(drag)drag.pointerId=e.pointerId
+}
+function otherPointer(e){
+ const id=(stroke||orbit)?.pointerId
+ return id!==undefined&&id!==e.pointerId
 }
 view.onpointermove=e=>{
+ if(otherPointer(e))return
  mouse.set(e.clientX,e.clientY)
  if(orbit){
   yaw-=(mouse.x-orbit.x)*.006
@@ -475,8 +487,12 @@ function appendStroke(x,y){
  const p=stroke.at(-1)
  if((p.x-x)**2+(p.y-y)**2>=2)stroke.push(new T.Vector2(x,y))
 }
-view.onpointercancel=view.onlostpointercapture=()=>{stopLooking();stroke=orbit=null}
+view.onpointercancel=view.onlostpointercapture=e=>{
+ if(otherPointer(e))return
+ stopLooking();stroke=orbit=null
+}
 view.onpointerup=e=>{
+ if(otherPointer(e))return
  if(stroke){mouse.set(e.clientX,e.clientY);appendStroke(mouse.x,mouse.y);cast()}
  stroke=orbit=null
 }
