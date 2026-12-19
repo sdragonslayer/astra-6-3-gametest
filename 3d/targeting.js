@@ -55,10 +55,10 @@ function shotStep(a,dt){
  if(hit?.chunk){
   const chunk=hit.chunk
   if(held===chunk)dropHeld()
-  chunk.v.addScaledVector(dir,a.speed===26?24:16)
+  chunk.v.addScaledVector(dir,a.kind==='meteor'?24:16)
   chunk.thrown=true;chunk.spin=(random()>.5?1:-1)*3
  }
- burst(origin,a.r,a.speed===26?'meteor':'fire')
+ burst(origin,a.r,a.kind,hit?.mob)
  a.done=true;clear(a.o)
 }
 function iceCells(p,power){

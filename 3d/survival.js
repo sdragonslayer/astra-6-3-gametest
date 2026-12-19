@@ -231,7 +231,7 @@ function tickSurvival(dt){
  for(let i=mobs.length-1;i>=0;i--){
   const m=mobs[i],p=m.o.position
   if(!m.hp){mobs.splice(i,1);continue}
-  m.cool-=dt;m.flash-=dt;m.stun-=dt
+  m.cool-=dt;m.windCool-=dt;m.flash-=dt;m.stun-=dt
   if(m===held)continue
   if(m.air){moveFlyingCreature(m,dt);continue}
   if(m.push){
@@ -338,12 +338,12 @@ function showThreats(){
 }
 function saveCreature(m){
  return {...packBody(m),air:m.air&&{v:m.air.v.toArray(),thrown:m.air.thrown},kind:m.kind,boss:m.boss,hp:m.hp,maxHp:m.maxHp,phase:m.phase,
-  cool:m.cool,chill:m.chill,stun:m.stun,timer:m.timer,charge:m.charge,dash:m.dash,base:m.base,hop:m.hop,lock:m.lock.toArray(),push:m.push?.toArray()}
+  cool:m.cool,windCool:m.windCool,chill:m.chill,stun:m.stun,timer:m.timer,charge:m.charge,dash:m.dash,base:m.base,hop:m.hop,lock:m.lock.toArray(),push:m.push?.toArray()}
 }
 function restoreCreature(data){
  const m=unpackBody(createCreature(data.kind||'slime',data.phase),data)
  if(data.boss)crown(m)
- for(const k of ['hp','maxHp','cool','chill','stun','timer','charge','dash','base','hop'])m[k]=data[k]??m[k]
+ for(const k of ['hp','maxHp','cool','windCool','chill','stun','timer','charge','dash','base','hop'])m[k]=data[k]??m[k]
  if(data.lock)m.lock.fromArray(data.lock)
  if(data.push)m.push=new V().fromArray(data.push)
  if(data.air)carry(m,new V().fromArray(data.air.v),data.air.thrown)

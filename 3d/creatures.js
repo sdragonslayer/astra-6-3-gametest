@@ -114,7 +114,7 @@ function createCreature(kind,phase){
  }
  const core=segmentModel(o,kind,parts)
  const stat=bestiary[kind]
- const m={o,kind,core,joints,phase,hp:stat.hp,maxHp:stat.hp,cool:0,chill:0,flash:0,stun:0,
+ const m={o,kind,core,joints,phase,hp:stat.hp,maxHp:stat.hp,cool:0,windCool:0,chill:0,flash:0,stun:0,
   timer:1.8+phase%1.8,charge:0,dash:0,lock:new V(),v:new V(),base:0,hop:0}
  mobs.push(m)
  return m

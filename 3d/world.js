@@ -32,7 +32,7 @@ function snapshot(){
   chunks:chunks.map(b=>({...packBody(b),blocks:b.blocks,tilt:b.tilt})),
   tornados:tornados.map(s=>({...packBody(s),power:s.power,life:s.life,pulse:s.pulse,element:s.element,nextArc:s.nextArc})),
   storms:storms.filter(s=>s.r).map(s=>({...packBody(s),life:s.life,r:s.r,element:s.element,nextArc:s.nextArc})),
-  attacks:attacks.map(a=>({...packBody(a),r:a.r,speed:a.speed,p:a.p.toArray()}))
+  attacks:attacks.map(a=>({...packBody(a),kind:a.kind,r:a.r,speed:a.speed,p:a.p.toArray()}))
  }
 }
 function restore(data){
@@ -76,9 +76,12 @@ function restore(data){
   body.life=s.life;body.nextArc=s.nextArc
  }
  for(const a of data.attacks){
-  const meteor=a.speed===26
-  spell(meteor?4:0,new V().fromArray(a.p),a.r/(meteor?4:2.35))
-  unpackBody(attacks.at(-1),a)
+  // Older saves identified the projectile only by its speed.
+  const kind=a.kind??(a.speed===26?'meteor':'fire')
+  const i=kind==='meteor'?4:0
+  spell(i,new V().fromArray(a.p),a.r/spellbook[i].radius)
+  const shot=unpackBody(attacks.at(-1),a)
+  shot.speed=a.speed??shot.speed
  }
  if(data.frozen)toggleTime()
  resetMovement();motion.jumping=!!w.jumping;motion.grace=w.grace||0

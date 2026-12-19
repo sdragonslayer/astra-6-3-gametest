@@ -84,7 +84,7 @@ function protect(dt){
   if(dir.lengthSq()<.01)dir.z=-1
   m.push=dir.normalize().multiplyScalar(m.boss?9:22)
   if(ward.element===1)m.chill=1.2
-  if(ward.element===0||ward.element===3)hit(m)
+  if(ward.element===0||ward.element===4||ward.element===3)hit(m)
   pulse(p,0x85eaff,1.2,.36)
  }
 }

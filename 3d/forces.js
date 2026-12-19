@@ -119,8 +119,9 @@ function gust(s,dt){
    m.air.v.addScaledVector(dir,dt*2.5).multiplyScalar(1-3.3*dt)
    m.stun=.25
   }
-  if(m.cool<=0&&d<r*.76){
-   hit(m);m.cool=.76
+  // Overlapping funnels share a hit interval, independent of charged water.
+  if(m.windCool<=0&&d<r*.76){
+   hit(m);m.windCool=.76
    if(s.element===1)m.chill=2.2
   }
  }
@@ -135,7 +136,9 @@ function gust(s,dt){
  if(s.element==null)return
  s.nextArc=(s.nextArc||0)-dt
  if(s.nextArc>0)return
- s.nextArc=.43
+ // A standard Vortex gets two damaging elemental pulses. Frost refreshes
+ // more often to keep the terrain frozen as a Tornado moves.
+ s.nextArc=s.element===1?.43:1.2
  const center=origin.clone()
  center.y=Math.min(1,center.y)
  if(s.element===0){

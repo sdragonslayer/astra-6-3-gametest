@@ -159,7 +159,7 @@ placeCreature(rover,0,3)
 spell(1,new V(0,0,6),1)
 started=true
 tick(190)
-assert(rover.chill>0&&rover.o.position.z===3,'freeze enemy')
+assert(rover.chill>0&&rover.o.position.z===3&&rover.hp===rover.maxHp,'freeze without damage')
 let flank=0
 for(let i=0;i<302;i++){
  update(1/90);flank=Math.max(flank,Math.abs(rover.o.position.x))
@@ -241,7 +241,7 @@ placeCreature(attacker,0,2)
 spell(6,pos.clone(),1)
 launchEmber(new V(0,1,4),new V(0,1,11))
 tick(45)
-assert(embersInFlight[0].reflected&&embersInFlight[0].v.z<0,'ward reflects')
+assert(embersInFlight[0].reflected&&embersInFlight[0].v.z<0&&attacker.hp===2,'ward reflects before the shot returns')
 restore(JSON.parse(JSON.stringify(snapshot())))
 tick(65,true)
 assert(ward&&hp===5&&!mobs.length,'reflected ember hits after save')
@@ -412,6 +412,105 @@ view.onpointerup({clientX:685,clientY:335})
 tick(24);assert(pos.z<here-1.5&&keys.has('KeyW'),'keep moving through a cast')
 keys.clear();tick(28);assert(Math.abs(velocity.z)<.05,'smooth stop')
 reset();tick(120)
+
+// Three seconds in the Courtyard. Extra health keeps overkill and kill
+// refunds out of the measurements. AI stays idle until a real cast.
+arena=2
+function targets(...offsets){
+ reset();tick(120)
+ return offsets.map(x=>{
+  const m=createCreature('golem',1)
+  placeCreature(m,x,0);m.hp=m.maxHp=100
+  m.o.updateMatrixWorld()
+  return m
+ })
+}
+const center=new V(0,1,0)
+for(const [i,expected] of [
+ [0,[2,1,1,0]],[3,[1,1,1,1]],[4,[5,2,2,1]],
+ [2,[3,3,3,2]],[5,[3,2,3,1]]
+]){
+ const group=targets(0,2.2,-2.2,4.8)
+ spell(i,center,1);tick(270)
+ const dealt=group.map(m=>100-m.hp)
+ assert(dealt.join()===expected.join(),names[i]+' damage by distance '+dealt)
+}
+for(const [a,b] of [[0,4],[4,0],[3,5],[5,3],[4,4]]){
+ const [m]=targets(0)
+ const point=m.o.position.clone().project(camera)
+ select(a);toggleFuse();select(b)
+ click((point.x+1)*innerWidth/2,(1-point.y)*innerHeight/2)
+ assert(mana===100-cost(b,1,a)&&rune===null,'fusion cost '+a+' '+b)
+ tick(12)
+ if(a===4&&b===0)restore(JSON.parse(JSON.stringify(snapshot())))
+ tick(258)
+ const damage=100-mobs[0].hp
+ assert(damage===(a===b?8:7),combination(a,b)+' moving damage '+damage)
+}
+targets(0)
+spell(4,center,1);tick(12)
+const oldSave=JSON.parse(JSON.stringify(snapshot()))
+delete oldSave.attacks[0].kind
+delete oldSave.mobs[0].windCool
+restore(oldSave);tick(80)
+assert(mobs[0].hp===95&&Number.isFinite(mobs[0].windCool),'legacy meteor and wind timers')
+
+const [frozenTarget,splash]=targets(0,2.2)
+run.ranks={forge:2,rime:1}
+freezeArea(center,1)
+spell(4,center,1);tick(90)
+assert(frozenTarget.hp===92&&splash.hp===95,'forge and rime apply once per blast hit')
+const chain=targets(0,2,4,6,14,16,18)
+run.ranks.echo=1
+spell(3,center,1)
+assert(chain.map(m=>m.hp).join()==='99,99,99,99,99,99,100','echo adds range and two jumps')
+const [caught]=targets(0)
+run.ranks.storm=1
+spell(2,center,1);spell(2,center,1);tick(12)
+assert(caught.hp===99,'overlapping wind shares one hit')
+toggleTime();restore(JSON.parse(JSON.stringify(snapshot())));tick(90)
+toggleTime();tick(20)
+assert(mobs[0].hp===99,'frozen and restored wind cooldown')
+tick(240)
+assert(mobs[0].hp===96&&!storms.length,'extended wind gets one more hit')
+for(const partner of [0,3]){
+ const [m]=targets(0)
+ spell(2,center,1,partner);tick(215)
+ assert(m.hp===95,'three wind hits and two elemental pulses '+partner)
+}
+for(const partner of [null,0,4]){
+ const [m]=targets(0)
+ placeCreature(m,0,9)
+ spell(6,center,1,partner);tick(1)
+ assert(m.push&&m.hp===(partner===null?100:99),'plain and fire ward contact '+partner)
+}
+const [bystander]=targets(2)
+breakTile(at(0,-1,0));spell(7,center,1);tick(90)
+assert(at(0,-1,0)?.type==='soil'&&bystander.hp===100,'Mend repairs without damage')
+const [covered]=targets(0)
+put(0,1,6,0x888888)
+spell(0,center,1,4);spell(4,center,1,0);tick(90)
+assert(!at(0,1,6)&&covered.hp===95,'cover stops the paired Fireball but not Meteor')
+arena=0;reset();tick(120)
+const wet=createCreature('golem',1)
+placeCreature(wet,-12,-2)
+spell(3,mx,1);spell(2,mx,1);tick(1)
+assert(wet.hp===4,'conducted Bolt and Vortex hit independently')
+
+arena=2;mode=true
+for(const round of [5,10]){
+ reset();tick(120);empty(mobs);wave=round-1;spawn()
+ const warden=mobs[0],initialCount=mobs.length
+ placeCreature(warden,0,0);started=true
+ spell(4,warden.o.position.clone().add(new V(0,0,1.5)),1)
+ tick(45)
+ assert(warden.hp===warden.maxHp&&warden.o.position.z>0,'warden moves before impact')
+ tick(45)
+ assert(warden.boss&&warden.hp===warden.maxHp-5,'lead a wave '+round+' warden')
+ assert(run.kills===initialCount-mobs.length,'count splash kills once')
+}
+mode=false;arena=0;reset();tick(120,true)
+assert(ctx.getError()===0,'combat render')
 
  document.title="PASS"
  }catch(e){document.title=e.stack}

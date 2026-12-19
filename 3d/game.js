@@ -252,13 +252,25 @@ function hit(m,damage=1){
   clear(m.o);mana=Math.min(100,mana+6)
  }
 }
-function burst(p,r,kind){
+function burst(p,r,kind,direct){
  cue('impact',p)
  pulse(p,kind?0xff9540:0xffc46a,r*1.35,.6,r*.067)
- const steamy=kind&&heatImpact(p,r,kind==='meteor')
+ const meteor=kind==='meteor'
+ const steamy=kind&&heatImpact(p,r,meteor)
  if(steamy)pulse(p,0x95fcff,r*2.15,.82,.23)
  if(!kind)breakArea(p,r)
- for(const m of mobs)if(m.o.position.distanceTo(p)<r+1)hit(m,kind?1+rank('forge'):1)
+ const shot=spellbook[meteor?4:0]
+ const coreDamage=Math.round(shot.damage*r/shot.radius)
+ for(const m of mobs){
+  const distance=m.o.position.distanceTo(p)
+  if(distance>=r+1)continue
+  if(!kind){hit(m);continue} // Thrown structures keep their physical damage.
+  // A projectile stops on the surface of a creature. Even a large warden
+  // should take the full hit when its center lies outside the inner radius.
+  const core=m===direct||distance<=r*.5
+  const damage=core?coreDamage:meteor&&distance<r?2:1
+  hit(m,damage+rank('forge'))
+ }
  blastPush(p,r,steamy)
  fragments(p,0xffac37,24)
 }
@@ -271,7 +283,15 @@ function spell(i,p,power,partner=null){
  if(i===0||i===4){
   const meteor=i===4,start=shotOrigin(i,p)
   const o=mesh(scene,ball,colors[i],start.x,start.y,start.z,meteor?1.65:.57,meteor?1.65:.57,meteor?1.65:.57,false)
-  attacks.push({o,p,r:(meteor?4:2.35)*power,speed:meteor?26:34})
+  // Time the paired shots to arrive together so the first blast doesn't
+  // launch the target clear of the second. Cover can still intercept either.
+  let speed=spellbook[i].speed
+  if(partner===(meteor?0:4)){
+   const distance=start.distanceTo(p)
+   const otherTime=shotOrigin(partner,p).distanceTo(p)/spellbook[partner].speed
+   speed=distance/Math.max(distance/speed,otherTime)
+  }
+  attacks.push({o,p,kind:meteor?'meteor':'fire',r:spellbook[i].radius*power,speed})
  }else if(i===1){
   const waterHit=inWater(p)
   freezeArea(p,power)
